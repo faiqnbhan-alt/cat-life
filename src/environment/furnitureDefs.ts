@@ -192,6 +192,15 @@ export const FURNITURE: Record<string, Def> = {
     b.box(w * 0.4, 0.06, 0.4, -w * 0.24, 0.03, 0, 'fabric', '#e9dfd0', { round: 0.02 });
     b.spot({ kind: 'hide', x: -w * 0.24, y: 0, z: 0, yaw: 0, label: 'Inside the wardrobe', hideType: 'cupboard' });
   },
+  /** Flat on the wall. Variants by label: paws, fish, hills, clock, tiles. */
+  art(b, o) {
+    const w = o.w ?? 0.6, h = o.h ?? 0.45, y = 1.62, c = o.color ?? '#bfe3ef', a = o.accent ?? '#e8436a';
+    if (o.label === 'clock') { b.cyl(0.19, 0.19, 0.03, 0, y + 0.1, 0.015, 'wood', DARKWOOD, { rx: Math.PI / 2, seg: 30 }).cyl(0.165, 0.165, 0.034, 0, y + 0.1, 0.015, 'paper', '#fffaf0', { rx: Math.PI / 2, seg: 30 }).box(0.01, 0.1, 0.004, 0, y + 0.14, 0.035, 'plastic', '#222').box(0.075, 0.01, 0.004, 0.032, y + 0.1, 0.035, 'plastic', '#222').ball(0.01, 0.01, 0.006, 0, y + 0.1, 0.036, 'metal', '#e8436a'); return; }
+    b.box(w, h, 0.025, 0, y, 0.013, 'wood', o.label === 'hills' ? WHITE : DARKWOOD, { round: 0.004 }).box(w - 0.05, h - 0.05, 0.004, 0, y, 0.027, 'paper', c, { round: 0 });
+    if (o.label === 'paws') for (const [x, q] of [[-0.12, -0.07], [0.02, 0.02], [0.14, 0.1]]) { b.ball(0.034, 0.028, 0.003, x, y + q, 0.031, 'paper', a); for (const k of [-1, 0, 1]) b.ball(0.012, 0.015, 0.003, x + k * 0.026, y + q + 0.042 - Math.abs(k) * 0.01, 0.031, 'paper', a); }
+    else if (o.label === 'fish') { for (const [x, q, f] of [[-0.09, 0.07, '#ffb930'], [0.1, -0.02, '#e8436a'], [-0.05, -0.1, '#ffffff']] as const) b.ball(0.055, 0.028, 0.003, x, y + q, 0.031, 'paper', f).cyl(0.001, 0.028, 0.04, x - 0.07, y + q, 0.031, 'paper', f, { rz: -Math.PI / 2, seg: 3 }); }
+    else { b.ball(w * 0.28, h * 0.22, 0.003, -w * 0.15, y - h * 0.24, 0.0305, 'paper', '#5fa653').ball(w * 0.25, h * 0.16, 0.003, w * 0.2, y - h * 0.27, 0.0315, 'paper', '#8cc067').ball(0.045, 0.045, 0.003, w * 0.18, y + h * 0.18, 0.0305, 'paper', '#ffb930'); }
+  },
   bin(b, o) {
     b.prop(o.label ?? 'bin', 0, 0.01, 0);
   },

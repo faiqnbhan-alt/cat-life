@@ -45,14 +45,16 @@ export function attachInput(el: HTMLElement): () => void {
   };
   const up = (e: KeyboardEvent): void => { keys.delete(e.code); };
   const move = (e: PointerEvent): void => { if (!playing() || e.pointerType === 'touch') return; if (document.pointerLockElement === el || dragging) lookBy(e.movementX, e.movementY); };
-  const press = (e: PointerEvent): void => { audio.start(); if (!playing() || e.pointerType === 'touch') return; dragging = true; if (document.pointerLockElement !== el) lockPointer(); };
+  const press = (e: PointerEvent): void => { audio.start(); if (!playing() || e.pointerType === 'touch') return; dragging = true; if (document.pointerLockElement !== el && !useGame.getState().hsResult) lockPointer(); };
   const lift = (): void => { dragging = false; };
   const wheel = (e: WheelEvent): void => { if (playing()) cam.dist = Math.max(0.9, Math.min(3.6, cam.dist + Math.sign(e.deltaY) * 0.2)); };
   // Browsers use Escape to let go of the mouse, so letting go also pauses.
-  const lock = (): void => { const l = document.pointerLockElement === el; if (wasLocked && !l && playing()) actions.pause(); wasLocked = l; };
+  const lock = (): void => { const l = document.pointerLockElement === el; if (wasLocked && !l && playing() && !useGame.getState().hsResult) actions.pause(); wasLocked = l; };
   const blur = (): void => { releaseAll(); }, vis = (): void => { if (document.hidden) { releaseAll(); if (playing()) actions.pause(); audio.suspend(true); } else audio.suspend(false); };
   addEventListener('keydown', down); addEventListener('keyup', up); addEventListener('pointermove', move); el.addEventListener('pointerdown', press); addEventListener('pointerup', lift); addEventListener('wheel', wheel, { passive: true }); addEventListener('blur', blur); document.addEventListener('pointerlockchange', lock); document.addEventListener('visibilitychange', vis);
-  return () => { removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('pointermove', move); el.removeEventListener('pointerdown', press); removeEventListener('pointerup', lift); removeEventListener('wheel', wheel); removeEventListener('blur', blur); document.removeEventListener('pointerlockchange', lock); document.removeEventListener('visibilitychange', vis); };
+  // Give the mouse back whenever there is something to click.
+  const free = useGame.subscribe((s) => { if (document.pointerLockElement === el && (s.screen !== 'playing' || s.hsResult)) document.exitPointerLock(); });
+  return () => { free(); removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('pointermove', move); el.removeEventListener('pointerdown', press); removeEventListener('pointerup', lift); removeEventListener('wheel', wheel); removeEventListener('blur', blur); document.removeEventListener('pointerlockchange', lock); document.removeEventListener('visibilitychange', vis); };
 }
 /** Turns held keys and the joystick into a direction relative to the camera. */
 export function readMovement(): void {

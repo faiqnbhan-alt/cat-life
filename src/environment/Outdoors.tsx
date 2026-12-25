@@ -23,7 +23,7 @@ export function Daylight({ world, shadows, shadowSize }: { world: World; shadows
   useEffect(() => { const pm = new THREE.PMREMGenerator(gl), rt = pm.fromScene(new RoomEnvironment(), 0.05); scene.environment = rt.texture; pm.dispose(); return () => { scene.environment = null; rt.dispose(); }; }, [gl, scene]);
   useFrame(() => {
     const h = world.hour, day = h > 5.6 && h < 19.4, k = day ? (h - 5.6) / 13.8 : ((h + (h < 12 ? 24 : 0)) - 19.4) / 10.2, el = Math.sin(k * Math.PI);
-    const dark = THREE.MathUtils.clamp(h < 12 ? (7 - h) / 1.6 : (h - 17.6) / 1.9, 0, 1); nightGlow.value = dark;
+    const dark = THREE.MathUtils.clamp(h < 12 ? (7 - h) / 1.6 : (h - 17.6) / 1.9, 0, 1); const awake = Object.values(world.humans).some((q) => q.state !== 'Sleep'); nightGlow.value += ((dark * (awake ? 1 : 0.16)) - nightGlow.value) * 0.03;
     lerpC(SKY, h, sky); lerpC(HORIZON, h, hor); lerpC(SUN, h, sunC); dome.uniforms.a.value.copy(sky); dome.uniforms.b.value.copy(hor); dome.uniforms.sc.value.copy(sunC); if (scene.fog) (scene.fog as THREE.Fog).color.copy(hor);
     const s = sun.current; if (s) { const x = Math.cos(k * Math.PI) * 15, y = 5 + el * 14, z = 13; s.position.set(x, y, z); s.color.copy(sunC); s.intensity = day ? 1.1 + Math.pow(Math.max(0, el), 0.6) * 4.2 : 0.7; dome.uniforms.s.value.set(x, y * (day ? 0.85 : 1), z).normalize(); }
     if (hemi.current) { hemi.current.color.copy(hor).lerp(tmp.set('#fff6e8'), 0.55); hemi.current.groundColor.set('#c9a37c'); hemi.current.intensity = 0.86 - dark * 0.6; } if (amb.current) amb.current.intensity = 0.3 - dark * 0.1; scene.environmentIntensity = 0.44 - dark * 0.3;

@@ -69,6 +69,10 @@ export const PLACEMENTS: Placement[] = [
   // Cat café (feeding)
   p('matFood', 'mat', 5.38, 3.4, 0), p('food1', 'foodBowl', 5.36, 2.75, 1), p('food2', 'foodBowl', 5.36, 3.35, 1, { color: '#ffb930' }), p('food3', 'foodBowl', 5.36, 3.95, 1, { color: '#7a5aa8' }), p('water1', 'waterBowl', 5.36, 4.5, 1), p('water2', 'waterBowl', 5.36, 2.25, 1),
   p('foodCab', 'foodCabinet', 5.28, 1.45, 1), p('catTree', 'catTree', 7.4, 3.7, 3), p('postCafe', 'scratchPost', 7.6, 1.6, 0), p('toys', 'toyBasket', 7.62, 5.3, 0), p('boxCafe', 'catBox', 5.4, 5.5, 0, { label: 'Cat food box', accent: '#3f8f86' }),
+  // Pictures and clocks
+  p('art1', 'art', -0.58, 3.4, 3, { label: 'hills', w: 0.9, h: 0.6 }), p('art2', 'art', -0.58, 1.75, 3, { label: 'paws', color: '#ffe3a6' }), p('art3', 'art', -7.92, -0.6, 1, { label: 'clock' }), p('art4', 'art', -0.58, -3.6, 3, { label: 'fish', w: 0.8, h: 0.55, color: '#8fd0e6' }),
+  p('art5', 'art', -0.42, -3.2, 1, { label: 'fish', color: '#d9f2f5' }), p('art6', 'art', 2.28, -4.3, 1, { label: 'paws', color: '#f3e6ff', accent: '#7a5aa8' }), p('art7', 'art', 4.32, -3.5, 3, { label: 'fish', color: '#fff0cf' }), p('art8', 'art', 6.2, -5.92, 0, { label: 'hills', w: 1.0, h: 0.5, color: '#ffd9b0' }),
+  p('art9', 'art', 2.0, -0.92, 0, { label: 'paws', color: '#ffe3a6', accent: '#2fa58b' }), p('art10', 'art', 4.5, -0.92, 0, { label: 'hills' }), p('art11', 'art', -0.42, 3.6, 1, { label: 'hills', w: 1.1, h: 0.5, color: '#fbd5dd' }), p('art12', 'art', 5.08, 3.4, 1, { label: 'fish', w: 0.9, h: 0.5, color: '#cfe6dc' }), p('art13', 'art', 7.6, 0.88, 0, { label: 'clock' }),
   // Balcony
   p('lounger', 'lounger', 9.55, 1.5, 0), p('tableBalc', 'sideTable', 9.95, 0.35, 0), p('planterB1', 'planter', 9.4, -2.3, 0), p('planterB2', 'planter', 10.1, -1.0, 1), p('litter3', 'litterBox', 8.45, -2.1, 0, { color: '#3f8f86', label: 'Balcony litter box' }), p('boxBalc', 'catBox', 8.5, 2.35, 0, { label: 'Plant pot box' }),
   // Garden

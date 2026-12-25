@@ -133,16 +133,16 @@ function perchBeside(w: World, p: PropState): V3 {
   return { x: p.pos.x, y: w.col.ground(p.pos.x, p.pos.z, 0.03, base + 0.1), z: p.pos.z };
 }
 export function playToy(w: World, c: Cat, p: PropState): CatAction {
-  let next = 0, hits = 0;
+  let next = 0, hits = 0; const t0 = w.clock;
   return {
-    kind: 'play', state: 'Play', anim: 'play', at: null, to: null, track: () => p.pos, reach: 0.36, dur: 9, run: true, look: () => p.pos,
-    tick: (dt, t) => {
-      p.chased = w.clock; w.need(c, 'happiness', (RECOVERY.playHappiness / 6) * dt); w.need(c, 'energy', -0.7 * dt);
+    kind: 'play', state: 'Play', anim: 'play', at: null, to: null, track: () => p.pos, reach: 0.36, dur: 30, run: true, look: () => p.pos,
+    tick: (dt) => {
+      const t = w.clock - t0; p.chased = w.clock; w.need(c, 'happiness', (RECOVERY.playHappiness / 6) * dt); w.need(c, 'energy', -0.7 * dt);
       const d = dist2(c.pos, p.pos);
       if (d > 0.5) { c.phase = 'go'; c.repath = 0; return false; }
       c.yaw = angleTo(c.pos, p.pos);
       if (t > next) { next = t + rand(0.7, 1.2); hits++; if (c.action) c.action.anim = hits % 3 === 0 ? 'pounce' : 'play'; swatNow(w, c, p, 0.75); w.bus.emit('sound', { name: 'pat', pos: c.pos }); }
-      return hits >= 5;
+      return hits >= 5 || t > 14;
     },
     end: () => { if (hits >= 1) { c.stats.plays = (c.stats.plays ?? 0) + 1; w.bus.emit('played', { cat: c.id, player: w.isPlayer(c.id), toy: p.type }); } },
   };

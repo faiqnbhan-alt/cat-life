@@ -74,9 +74,10 @@ function rare(w: World, c: Cat): CatAction {
   return { kind: 'rare', state: 'Play', anim: r[0], at: null, to: null, dur: r[2], start: () => { w.bus.emit('rareAnim', { cat: c.id, anim: r[1] }); if (r[0] === 'sneeze') w.bus.emit('sound', { name: 'sneeze', pos: c.pos }); } };
 }
 export function begForFood(w: World, c: Cat): CatAction | null {
-  const h = HUMAN_IDS.map((i) => w.humans[i]).filter((x) => x.state !== 'Sleep').sort((a, b) => dist2(a.pos, c.pos) - dist2(b.pos, c.pos))[0];
+  // A truly hungry cat has no respect for bedtime.
+  const h = HUMAN_IDS.map((i) => w.humans[i]).filter((x) => x.state !== 'Sleep' || c.needs.hunger < 22).sort((a, b) => dist2(a.pos, c.pos) - dist2(b.pos, c.pos))[0];
   if (!h) return null;
-  return { ...A.rubHuman(w, c, h.id), kind: 'beg', anim: 'meow', end: (d) => { if (d) { w.emote(c, 'fish'); w.bus.emit('meow', { cat: c.id, player: false, pos: c.pos }); h.cool.feedAsk = w.clock + 40; } } };
+  return { ...A.rubHuman(w, c, h.id), kind: 'beg', anim: 'meow', end: (d) => { if (d) { w.emote(c, 'fish'); w.bus.emit('meow', { cat: c.id, player: false, pos: c.pos }); h.cool.feedAsk = w.clock + 40; if (h.state === 'Sleep') { h.cool.woken = w.clock + 45; w.say(h, 'Okay, okay. I am up.', 'plain'); } } } };
 }
 export function napSpot(w: World, c: Cat): Spot | null {
   const t = CATS[c.id].traits;
@@ -108,7 +109,7 @@ export function thinkCat(w: World, c: Cat): void {
     c.decideAt = w.clock + 1;
     const n = c.needs, body = ['litter', 'accident', 'eat', 'drink', 'beg'];
     if (body.includes(a.kind)) return;
-    if (n.toilet < 12 || (a.kind !== 'sleep' && (n.hunger < 8 || n.thirst < 8)) || (a.kind === 'sleep' && n.energy > 40 && (n.hunger < 6 || n.thirst < 6))) { choose(w, c, ['toilet', 'eat', 'drink']); }
+    if (n.toilet < 12 || (a.kind !== 'sleep' && (n.hunger < 8 || n.thirst < 8)) || (a.kind === 'sleep' && n.energy > 25 && (n.hunger < 16 || n.thirst < 16))) { choose(w, c, ['toilet', 'eat', 'drink']); }
     return;
   }
   if (w.clock < c.decideAt || c.arcs.length) { if (c.speed < 0.1) { c.state = 'Idle'; if (c.anim === 'walk' || c.anim === 'run' || c.anim === 'jump') c.anim = 'idle'; } return; }

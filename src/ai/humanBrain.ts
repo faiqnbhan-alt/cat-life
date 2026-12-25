@@ -203,7 +203,7 @@ export function callCats(w: World, h: Human): void {
 export function thinkHuman(w: World, h: Human): void {
   const t = h.task;
   if (h.id === 'juwan' && juwanWork(w, h)) return;
-  if ((h.cool.feedAsk ?? 0) > w.clock && (!t || t.pri < 30) && h.state !== 'Sleep') { h.cool.feedAsk = 0; const f = feed(w, h); if (f) { assign(w, h, f, true); return; } }
+  if ((h.cool.feedAsk ?? 0) > w.clock && (!t || t.pri < 30) && (h.state !== 'Sleep' || (h.cool.woken ?? 0) > w.clock)) { h.cool.feedAsk = 0; const f = feed(w, h); if (f) { assign(w, h, f, true); return; } }
   // Someone should notice empty bowls even when nobody asks.
   if ((!t || t.pri < 12) && h.state !== 'Sleep' && w.cooled(h, 'bowls')) { w.setCool(h, 'bowls', rand(12, 25)); if (HUMANS[h.id].schedule.some((s) => s.acts.some(([a]) => a === 'feed')) && w.bowls.some((b) => !b.endless && b.level < 18) && !HUMAN_IDS.some((i) => w.humans[i].task?.kind.startsWith('feed'))) { const f = feed(w, h); if (f) { assign(w, h, f, true); return; } } }
   // Notice messes on the way past.

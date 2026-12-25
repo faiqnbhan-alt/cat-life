@@ -76,14 +76,17 @@ export function stepHideSeek(w: World, dt: number): void {
   s.t -= dt; const h = w.humans[s.seeker];
   if (s.phase === 'count') {
     s.hint = w.cat.hidden ? 'Good spot. Stay still.' : 'Find a hiding place and press hide.';
-    if (s.t <= 0) { s.phase = 'seek'; s.t = s.total; if (h.task) finish(w, h, false); assign(w, h, seekNext(w, h), true); w.say(h, 'Here I come!', 'happy'); }
+    if (s.t <= 0) { s.phase = 'seek'; s.t = s.total; if (h.task) finish(w, h, false); assign(w, h, { kind: 'hs.look', state: 'Search', anim: 'investigate', pri: 100, dur: 2.2, next: () => (w.hs.phase === 'seek' ? seekNext(w, h) : null) }, true); w.say(h, 'Here I come!', 'happy'); }
     return;
   }
   if (!h.task?.kind.startsWith('hs.')) assign(w, h, seekNext(w, h), true);
   const sees = w.humanSees(h, w.cat, K.sightRange, K.fov);
   s.seen = sees ? s.seen + dt * (dist2(h.pos, w.cat.pos) < 2 ? 2 : 1) : Math.max(0, s.seen - dt * 0.7);
   const d = dist2(h.pos, w.cat.pos);
+  // A glimpse is enough to give chase. Lose them and they search where they last saw you.
+  if (sees && h.task?.kind !== 'hs.chase') { w.line(h, 'call', 'happy'); assign(w, h, { kind: 'hs.chase', state: 'Search', anim: 'investigate', pri: 100, track: () => w.cat.pos, reach: 0.7, run: true, dur: 0.3, look: () => w.cat.pos, next: () => (w.hs.phase === 'seek' ? seekNext(w, h) : null) }, true); }
+  if (h.task?.kind === 'hs.chase' && s.seen <= 0) { s.suspect = { x: w.cat.pos.x + rand(-1, 1), z: w.cat.pos.z + rand(-1, 1) }; assign(w, h, seekNext(w, h), true); }
   s.hint = sees ? 'You have been spotted. Break line of sight!' : !w.cat.hidden ? 'You are out in the open. Hide!' : d < 1.8 ? 'Very close. Not a whisker.' : d < 4 ? 'Footsteps nearby.' : 'All quiet.';
-  if (s.seen > 0.9) { found(w); return; }
+  if (s.seen > 1.5 || (sees && d < 0.85)) { found(w); return; }
   if (s.t <= 0) escaped(w);
 }
