@@ -27,7 +27,7 @@ Phases 1 to 11 were built as one connected system and committed in larger steps,
 - `npm test`: 26 of 26
 - `npm run test:browser`: 41 of 41
 - `tests/browser/touch.mjs`: 26 of 26, emulated phone, portrait and landscape
-- `tests/browser/monkey.mjs`: 8 minutes of random keys in two runs, no crashes, lost objects or console errors
+- `tests/browser/monkey.mjs`: 10 minutes of random keys over three runs, no crashes, lost objects or console errors
 
 ## Frame rates
 
