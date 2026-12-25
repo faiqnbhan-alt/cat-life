@@ -8,7 +8,9 @@ import { CatAnimator } from '../animations/catAnimator';
 import { furGeometry, furMaterial } from '../characters/fur';
 import { bake } from '../characters/merge';
 import { mergeByMaterial } from '../environment/partGeometry';
-import { materials } from '../environment/materials';
+import { wornMaterial } from '../environment/materials';
+import { seeThrough } from '../environment/seeThrough';
+import { cam } from '../game/input';
 import { WEARABLES } from './wearables';
 import { B, EYE, buildCat } from './catRig';
 import type { Slot } from '../progression/progress';
@@ -41,15 +43,16 @@ function makeFace(coat: CoatId): { group: THREE.Group; eyes: THREE.Group[]; pupi
 /** One cat: skinned body, fur shells, face and whatever it is wearing. */
 export function CatView({ world, id, coat, shells, worn, showAlways }: { world: World; id: CatId; coat: CoatId; shells: number; worn: Partial<Record<Slot, string>>; showAlways?: boolean }) {
   const group = useRef<THREE.Group>(null), cfg = CATS[id];
+  const ghost = useMemo(() => ({ value: 0 }), []);
   const model = useMemo(() => {
     const rig = buildCat(cfg, coat), face = makeFace(coat);
-    const skin = new THREE.SkinnedMesh(rig.base, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 })); skin.castShadow = true; skin.receiveShadow = true; skin.frustumCulled = false; skin.add(rig.root); skin.bind(rig.skeleton);
+    const skin = new THREE.SkinnedMesh(rig.base, seeThrough(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), ghost, false)); skin.castShadow = true; skin.receiveShadow = true; skin.frustumCulled = false; skin.add(rig.root); skin.bind(rig.skeleton);
     rig.bones[B.head].add(face.group);
     return { rig, face, skin, anim: new CatAnimator(rig, cfg.id.length * 2.3, cfg.scale) };
-  }, [cfg, coat]);
+  }, [cfg, coat, ghost]);
   const fur = useMemo(() => {
-    if (!shells) return null; const m = new THREE.SkinnedMesh(furGeometry(model.rig.base, shells), furMaterial(0.0155 * cfg.fluff, furTime)); m.bind(model.rig.skeleton, new THREE.Matrix4()); m.frustumCulled = false; m.receiveShadow = true; return m;
-  }, [model, shells, cfg]);
+    if (!shells) return null; const m = new THREE.SkinnedMesh(furGeometry(model.rig.base, shells), seeThrough(furMaterial(0.0155 * cfg.fluff, furTime), ghost, false)); m.bind(model.rig.skeleton, new THREE.Matrix4()); m.frustumCulled = false; m.receiveShadow = true; return m;
+  }, [model, shells, cfg, ghost]);
   useEffect(() => () => { model.skin.geometry.dispose(); (model.skin.material as THREE.Material).dispose(); }, [model]);
   useEffect(() => () => { fur?.geometry.dispose(); (fur?.material as THREE.Material | undefined)?.dispose(); }, [fur]);
   // Accessories ride on the bones.
@@ -58,19 +61,22 @@ export function CatView({ world, id, coat, shells, worn, showAlways }: { world: 
     const added: THREE.Object3D[] = [];
     for (const item of Object.values(worn)) {
       const def = item ? WEARABLES[item] : undefined; if (!def) continue; const g = new THREE.Group();
-      mergeByMaterial([{ parts: def.build().parts }]).forEach((geo, mat) => { const m = new THREE.Mesh(geo, materials()[mat]); m.castShadow = true; g.add(m); });
+      mergeByMaterial([{ parts: def.build().parts }]).forEach((geo, mat) => { const m = new THREE.Mesh(geo, wornMaterial(mat)); m.castShadow = true; g.add(m); });
       const bone = def.on === 'head' ? B.head : def.on === 'neck' ? B.neck : B.chest; g.position.set(...def.at); model.rig.bones[bone].add(g); added.push(g);
     }
     return () => added.forEach((g) => { g.removeFromParent(); g.traverse((o) => { if (o instanceof THREE.Mesh) o.geometry.dispose(); }); });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, model]);
 
-  useFrame((_, dtRaw) => {
+  useFrame(({ camera }, dtRaw) => {
     const c = world.cats[id], g = group.current; if (!g) return; const dt = Math.min(dtRaw, 0.05); furTime.value = world.clock;
     model.anim.update(c, dt, world.isNight ? 1 : 0);
-    g.position.set(c.pos.x, c.pos.y, c.pos.z); g.rotation.y = c.yaw; g.scale.setScalar(cfg.scale);
+    const me = world.player === id, stage = cam.stage; if (stage && me) { g.position.set(stage.x, 0, stage.z); g.rotation.y = stage.yaw; } else { g.position.set(c.pos.x, c.pos.y, c.pos.z); g.rotation.y = c.yaw; } g.scale.setScalar(cfg.scale);
+    // Another cat right in front of the camera turns see-through, like people do.
+    let block = false; if (!me && world.controlled && !stage) { const p = world.cat.pos, ax = p.x - camera.position.x, ay = p.y + 0.24 - camera.position.y, az = p.z - camera.position.z, l2 = ax * ax + ay * ay + az * az || 1, u = Math.max(0, Math.min(1, ((c.pos.x - camera.position.x) * ax + (c.pos.y + 0.24 - camera.position.y) * ay + (c.pos.z - camera.position.z) * az) / l2)); block = u < 1 - 0.32 / Math.sqrt(l2) && Math.hypot(camera.position.x + ax * u - c.pos.x, camera.position.y + ay * u - c.pos.y - 0.24, camera.position.z + az * u - c.pos.z) < 0.42; }
+    ghost.value += ((block ? 0.86 : 0) - ghost.value) * Math.min(1, dt * 9); model.face.group.visible = ghost.value < 0.45;
     // Out of sight inside a cupboard or behind a curtain, but only for people. The player still sees their cat.
-    g.visible = showAlways !== false; const f = model.face, a = model.anim.face;
+    g.visible = showAlways !== false && !(stage && !me && Math.hypot(c.pos.x - stage.x, c.pos.z - stage.z) < 1.6); const f = model.face, a = model.anim.face;
     for (const e of f.eyes) e.scale.y = Math.max(0.09, Math.min(1.1, a.eye)); const w = 0.0045 + a.pupil * 0.0085; for (const p of f.pupils) p.scale.x = w;
     const mo = Math.max(0, a.mouth); f.mouth.scale.set(0.0085 + mo * 0.003, 0.001 + mo * 0.0115, 0.008 + mo * 0.003); f.mouth.visible = mo > 0.06;
   });

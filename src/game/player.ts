@@ -1,6 +1,7 @@
 import { MOVE } from '../config/balance';
 import { CATS } from '../config/cats';
 import { moveCat } from '../physics/collision';
+import { legsApart, poseOf } from '../physics/body';
 import { setAction } from '../interactions/catActions';
 import { hasPerk } from '../inventory/items';
 import { clamp, dist2, turnTo, type Cat, type World } from './world';
@@ -22,9 +23,9 @@ export function stepPlayer(w: World, c: Cat, dt: number): void {
   if (inp.jump && c.grounded) { c.vy = hasPerk(w.progress, 'spring') ? MOVE.superJump : MOVE.jump; c.grounded = false; c.oneShot = null; w.need(c, 'energy', -0.15); w.bus.emit('jump', { cat: c.id, pos: c.pos }); }
   inp.jump = false;
   const bx = c.pos.x, bz = c.pos.z, wasUp = !c.grounded;
-  const r = moveCat(w.col, c, Math.sin(c.yaw) * c.speed * dt, Math.cos(c.yaw) * c.speed * dt, dt, moving);
+  const r = moveCat(w.col, c, Math.sin(c.yaw) * c.speed * dt, Math.cos(c.yaw) * c.speed * dt, dt, moving, poseOf(c));
   if (wasUp && c.grounded && r.landed > 1.2) { c.oneShot = { anim: 'land', until: w.clock + 0.2 }; w.bus.emit('land', { cat: c.id, pos: c.pos, drop: r.landed }); if (r.landed > 5) w.noise(c.pos, 2.5, c.id, 'thud'); }
-  for (const h of Object.values(w.humans)) { const d = dist2(h.pos, c.pos); if (!h.seat && d < 0.24 && d > 0.01 && c.pos.y < 1) { c.pos.x += ((c.pos.x - h.pos.x) / d) * (0.24 - d); c.pos.z += ((c.pos.z - h.pos.z) / d) * (0.24 - d); } }
+  for (const h of Object.values(w.humans)) if (!h.seat && c.pos.y < 1 && dist2(h.pos, c.pos) < 0.7) { const s = legsApart(c.pos, poseOf(c), h.pos, 0.13); if (s) { c.pos.x += s.x; c.pos.z += s.z; w.col.resolve(c.pos, MOVE.radius, MOVE.crouchHeight, MOVE.step); } }
   const made = Math.hypot(c.pos.x - bx, c.pos.z - bz); c.dist += made; if (made < c.speed * dt * 0.3 && c.grounded) c.speed = Math.min(c.speed, 0.5);
   if (run && moving) w.need(c, 'energy', -0.25 * dt);
   if (!c.grounded) { c.state = 'Jump'; c.anim = 'jump'; }

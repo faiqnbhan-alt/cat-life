@@ -11,6 +11,8 @@ const LEG = [
 ].map((q) => ({ ...q, s1: seg(q.u, q.l), s2: seg(q.l, q.p) }));
 const m0 = new THREE.Matrix4(), mH = new THREE.Matrix4(), mS = new THREE.Matrix4(), mC = new THREE.Matrix4(), inv = new THREE.Matrix4(), v = new THREE.Vector3(), q0 = new THREE.Quaternion(), one = new THREE.Vector3(1, 1, 1);
 
+const TALL = new Set<CatAnim>(['idle', 'walk', 'run', 'meow', 'eat', 'drink', 'interact', 'play', 'stretch', 'yawn', 'land', 'sneeze', 'toilet']);
+
 /** Turns the simulation's idea of what a cat is doing into bone rotations. */
 export class CatAnimator {
   private pose: Pose = new Float32Array(N); private next: Pose = new Float32Array(N); private from: Pose = new Float32Array(N);
@@ -29,6 +31,8 @@ export class CatAnimator {
     let ly = 0, lp = 0; if (c.look) { const dx = c.look.x - c.pos.x, dz = c.look.z - c.pos.z; let a = Math.atan2(dx, dz) - c.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); ly = Math.max(-0.9, Math.min(0.9, a)); lp = Math.max(-0.7, Math.min(0.5, -Math.atan2(c.look.y - c.pos.y - 0.3, Math.hypot(dx, dz) + 0.15))); }
     const calm = ['eat', 'drink', 'sleep', 'sleepBack', 'groom', 'groomScratch', 'scratch', 'tailChase'].includes(want) ? 0 : 1;
     this.lookY += (ly * calm - this.lookY) * Math.min(1, dt * 7); this.lookP += (lp * calm - this.lookP) * Math.min(1, dt * 7);
+    // Something right behind? The tail goes straight up instead of through it.
+    if (TALL.has(want) && c.tuck > 0.01) { p[K.t1] += (1.25 - p[K.t1]) * c.tuck; for (const i of [1, 2, 3, 4]) p[K.t1 + i] *= 1 - c.tuck * 0.8; p[K.tailYaw] *= 1 - c.tuck; p[K.tailWave] *= 1 - c.tuck; }
     this.blink -= dt; if (this.blink < -0.14) this.blink = 1.5 + Math.random() * 4.5; const bl = this.blink < 0 ? 0.05 : 1;
     this.face.eye = Math.max(0, p[K.eye]) * bl; this.face.mouth = p[K.mouth]; this.face.pupil = Math.min(1, p[K.pupil] + night * 0.4);
     this.apply(p);

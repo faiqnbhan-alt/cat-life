@@ -3,6 +3,7 @@ import { CATS } from '../config/cats';
 import { HUMANS } from '../config/humans';
 import { PROPS, propHalfHeight } from '../config/props';
 import { buildHouse, roomAt, COLLECTIBLES, type House } from '../environment/layout';
+import { makeDoors, type Door } from '../environment/doors';
 import { CollisionWorld } from '../physics/collision';
 import { NavGrid, type P2 } from '../ai/nav';
 import { EventBus } from './events';
@@ -48,6 +49,7 @@ export interface Cat {
   hidden: Spot | null; room: RoomId;
   emote: { icon: string; until: number } | null;
   look: V3 | null; stepAcc: number; oneShot: { anim: CatAnim; until: number } | null;
+  /** 0 to 1: something is right behind, so the tail goes up. */ tuck: number;
   stats: Record<string, number>; follow: HumanId | null; zoom: number;
 }
 export type Carry = 'mop' | 'food' | 'phone' | 'wand' | 'prop' | 'cloth' | null;
@@ -83,7 +85,7 @@ export interface Scar { x: number; y: number; z: number; yaw: number }
 
 export class World {
   house: House; col: CollisionWorld; camCol: CollisionWorld; nav: { cat: NavGrid; human: NavGrid };
-  bus = new EventBus();
+  bus = new EventBus(); doors: Door[] = makeDoors();
   /** Seconds of play. */
   clock = 0;
   /** In-game minutes since midnight of day 1. */
@@ -127,7 +129,7 @@ export class World {
     CAT_IDS.forEach((id, i) => {
       const [x, z] = cp[id];
       this.cats[id] = {
-        id, pos: { x, y: 0, z }, vy: 0, grounded: true, crouch: false, yaw: 0.4 * i, speed: 0, dist: 0, state: 'Idle', anim: 'sit', animT: 0,
+        id, pos: { x, y: 0, z }, tuck: 0, vy: 0, grounded: true, crouch: false, yaw: 0.4 * i, speed: 0, dist: 0, state: 'Idle', anim: 'sit', animT: 0,
         needs: { hunger: 72 - i * 5, thirst: 74 - i * 4, energy: [86, 62, 95][i], hygiene: 80 - i * 4, toilet: 78 - i * 6, happiness: 75, affection: 70 },
         rel: id === 'bella' ? { fahim: 50, dhilah: 62, juwan: 32 } : id === 'tom' ? { fahim: 46, dhilah: 55, juwan: 38 } : { fahim: 50, dhilah: 50, juwan: 42 },
         action: null, phase: 'go', actT: 0, path: null, pathI: 0, repath: 0, stuck: 0, arcs: [], cool: {}, decideAt: 1 + i, hidden: null, room: 'living', emote: null, look: null, stepAcc: 0, oneShot: null, stats: {}, follow: null, zoom: 0,

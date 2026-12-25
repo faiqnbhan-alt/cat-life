@@ -3,11 +3,12 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { World } from '../game/world';
-import { dist2 } from '../game/world';
 import { ROOMS, WALLS, WALL_H, WALL_T, roomAt, type Opening, type WallLine } from './layout';
 import { FLOORS, floorTexture, scratchTexture, wallTexture } from './textures';
 import { mergeByMaterial } from './partGeometry';
-import { materials, nightGlow } from './materials';
+import { doorMaterials, materials, nightGlow } from './materials';
+import { doorAngle } from './doors';
+import { doorFade, seeThrough } from './seeThrough';
 import { FurnitureBuilder } from './builder';
 import { freeze } from '../characters/merge';
 
@@ -59,10 +60,10 @@ function glassPanes(): THREE.BufferGeometry {
 
 function Doors({ world }: { world: World }) {
   const refs = useRef<THREE.Group[]>([]);
-  const doors = useMemo(() => WALLS.flatMap((w) => w.open.filter((o) => o.type === 'door').map((o) => ({ w, o, x: w.axis === 'x' ? o.from + 0.03 : w.at, z: w.axis === 'x' ? w.at : o.to - 0.03, mx: w.axis === 'x' ? (o.from + o.to) / 2 : w.at, mz: w.axis === 'x' ? w.at : (o.from + o.to) / 2, len: o.to - o.from - 0.06, open: 0 }))), []);
-  const geo = useMemo(() => doors.map((d) => { const b = new FurnitureBuilder(), l = d.len; b.box(l, 2.0, 0.04, l / 2, 1.01, 0, 'paint', '#f3efe4').box(l - 0.2, 0.8, 0.048, l / 2, 1.5, 0, 'paint', '#fbf8f0').box(l - 0.2, 0.62, 0.048, l / 2, 0.62, 0, 'paint', '#fbf8f0').box(0.22, 0.2, 0.052, l / 2, 0.14, 0, 'plastic', '#2fa58b', { round: 0.02 }); for (const s of [1, -1]) b.ball(0.024, 0.024, 0.024, l - 0.07, 1.0, s * 0.05, 'metal', '#d8b25a'); return mergeByMaterial([{ parts: b.parts }]); }), [doors]);
-  useFrame((_, dt) => { doors.forEach((d, i) => { const g = refs.current[i]; if (!g) return; const p = { x: d.mx, z: d.mz }; let near = 9; for (const a of Object.values(world.humans)) near = Math.min(near, dist2(a.pos, p)); for (const a of Object.values(world.cats)) near = Math.min(near, dist2(a.pos, p) + 0.15); const want = near < 1.25 ? 1 : 0.12; d.open += (want - d.open) * Math.min(1, dt * 5); g.rotation.y = (d.w.axis === 'x' ? 0 : Math.PI / 2) + d.open * 1.5; }); });
-  return <>{doors.map((d, i) => <group key={i} position={[d.x, 0, d.z]} ref={(g) => { if (g) refs.current[i] = g; }}>{[...geo[i]].map(([m, g]) => <mesh key={m} geometry={g} material={materials()[m]} castShadow receiveShadow />)}</group>)}</>;
+  const geo = useMemo(() => world.doors.map((d) => { const b = new FurnitureBuilder(), l = d.len; b.box(l, 2.0, 0.04, l / 2, 1.01, 0, 'paint', '#f3efe4').box(l - 0.2, 0.8, 0.048, l / 2, 1.5, 0, 'paint', '#fbf8f0').box(l - 0.2, 0.62, 0.048, l / 2, 0.62, 0, 'paint', '#fbf8f0').box(0.22, 0.2, 0.052, l / 2, 0.14, 0, 'plastic', '#2fa58b', { round: 0.02 }); for (const s of [1, -1]) b.ball(0.024, 0.024, 0.024, l - 0.07, 1.0, s * 0.05, 'metal', '#d8b25a'); return mergeByMaterial([{ parts: b.parts }]); }), [world]);
+  const mats = useMemo(() => world.doors.map((_, i) => doorMaterials(doorFade[i])), [world]);
+  useFrame(() => { world.doors.forEach((d, i) => { const g = refs.current[i]; if (g) g.rotation.y = doorAngle(d); }); });
+  return <>{world.doors.map((d, i) => <group key={i} position={[d.x, 0, d.z]} ref={(g) => { if (g) refs.current[i] = g; }}>{[...geo[i]].map(([m, g]) => <mesh key={m} geometry={g} material={mats[i][m]} castShadow receiveShadow />)}</group>)}</>;
 }
 
 /** Claw marks appear where a cat scratched, and fade as somebody repairs them. */
@@ -94,10 +95,10 @@ export function HouseView({ world, reflections, lamps }: { world: World; reflect
     ROOMS.filter((r) => r.lamp).map((r) => ({ r, d: Math.hypot((r.lamp as [number, number])[0] - camera.position.x, (r.lamp as [number, number])[1] - camera.position.z) })).sort((a, b) => a.d - b.d).slice(0, lampRefs.current.length).forEach((q, i) => { const l = lampRefs.current[i]; if (!l) return; const [x, z] = q.r.lamp as [number, number]; l.position.set(x, 2.25, z); l.intensity = n * 7.5; });
   });
   const roof = useMemo(() => { const b = new FurnitureBuilder(); const T = '#b5533c'; b.box(16.9, 0.12, 6.9, 0, 3.75, -3.15, 'paint', T, { rx: -0.36 }).box(16.9, 0.12, 6.9, 0, 3.75, 3.15, 'paint', T, { rx: 0.36 }).box(17, 0.16, 0.3, 0, 4.98, 0, 'paint', '#8f3f2c'); for (let i = 0; i < 33; i++) for (const s of [1, -1]) b.box(0.07, 0.06, 6.9, -8.3 + i * 0.52, 3.84, s * 3.17, 'paint', '#a0472f', { rx: s * 0.36, round: 0 }); for (const s of [1, -1]) for (let k = 0; k < 6; k++) b.box(0.13, 0.42, 12 - k * 2.05, s * 8, 2.8 + k * 0.4, 0, 'paint', '#fff4e0', { round: 0 }); return mergeByMaterial([{ parts: b.parts }]); }, []);
-  const mats = materials();
+  const mats = materials(), wallMat = useMemo(() => seeThrough(new THREE.MeshStandardMaterial({ vertexColors: true, map: wallTexture(), bumpMap: wallTexture(), bumpScale: 0.4, roughness: 0.88 })), []);
   return (<>
     <group ref={freeze}>
-      <mesh geometry={walls} castShadow receiveShadow><meshStandardMaterial vertexColors map={wallTexture()} bumpMap={wallTexture()} bumpScale={0.4} roughness={0.88} /></mesh>
+      <mesh geometry={walls} material={wallMat} castShadow receiveShadow />
       {[...trim].map(([m, g]) => <mesh key={m} geometry={g} material={mats[m]} castShadow receiveShadow />)}
       <mesh geometry={glass} renderOrder={3}><meshStandardMaterial color="#d6eef5" transparent opacity={0.16} roughness={0.03} depthWrite={false} side={THREE.DoubleSide} envMapIntensity={1.4} /></mesh>
       {floors.map(({ r, g, rough }) => <mesh key={r.id} geometry={g} receiveShadow><meshStandardMaterial map={floorTexture(r.floor)} color={r.tint} roughness={reflections ? rough : Math.max(0.5, rough)} bumpMap={floorTexture(r.floor)} bumpScale={r.floor === 'marble' ? 0.15 : 0.5} envMapIntensity={reflections ? 0.9 : 0.4} /></mesh>)}

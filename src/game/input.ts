@@ -3,18 +3,25 @@ import { hideNear } from '../interactions/prompts';
 import { hsActive, startHideSeek } from '../ai/hideSeek';
 import { callLaser } from './sim';
 import { hasPerk } from '../inventory/items';
+import { Steer } from './follow';
 import { audio } from '../audio/audio';
 import { changeCat, toast, useGame, world } from './store';
 
 /** Keyboard, mouse and touch all end up here. */
-export const cam: { yaw: number; pitch: number; dist: number; free: number[] | null } = { yaw: 2.6, pitch: 0.32, dist: 1.95, free: null };
+export const cam = {
+  yaw: 2.6, pitch: 0.32, dist: 1.95, free: null as number[] | null,
+  /** Seconds since the player last turned the camera. */ idle: 9,
+  /** Seconds left of swinging round behind the cat. */ centre: 0,
+  /** Where the character screens show the cat, whatever it was doing. */ stage: null as { x: number; z: number; yaw: number } | null,
+};
+const steer = new Steer();
 export const stick = { x: 0, y: 0, run: false };
 const keys = new Set<string>();
 let canvas: HTMLElement | null = null;
 let dragging = false;
 const playing = (): boolean => useGame.getState().screen === 'playing';
 export const isTouch = (): boolean => { const t = useGame.getState().settings.touch; return t === 'on' || (t === 'auto' && typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches); };
-export function lookBy(dx: number, dy: number, k = 1): void { const s = useGame.getState().settings; cam.yaw -= dx * 0.0032 * s.sensitivity * k; cam.pitch = Math.max(-0.12, Math.min(1.15, cam.pitch + dy * 0.0026 * s.sensitivity * k * (s.invertY ? -1 : 1))); }
+export function lookBy(dx: number, dy: number, k = 1): void { const s = useGame.getState().settings; const by = -dx * 0.0032 * s.sensitivity * k; cam.yaw += by; steer.look(by); if (Math.abs(dx) + Math.abs(dy) > 0.5) { cam.idle = 0; cam.centre = 0; } cam.pitch = Math.max(-0.12, Math.min(1.15, cam.pitch + dy * 0.0026 * s.sensitivity * k * (s.invertY ? -1 : 1))); }
 
 export const actions = {
   jump(): void { world.input.jump = true; },
@@ -27,10 +34,11 @@ export const actions = {
   naughty(): void { const c = world.cat; if (c.action || !c.grounded) return; if (c.needs.toilet > 55) { toast({ kind: 'notice', title: 'Nothing to do yet', text: 'Try again when the toilet bar is lower', icon: 'litter' }, 2.5); return; } setAction(world, c, accident(world, c)); },
   laser(): void { if (hasPerk(world.progress, 'laser')) callLaser(world); else toast({ kind: 'notice', title: 'The laser dot unlocks at level 6', icon: 'star' }, 2.5); },
   seek(): void { if (hsActive(world)) return; startHideSeek(world); useGame.setState({ hsResult: null }); },
-  switchCat(): void { changeCat(); },
+  switchCat(): void { changeCat(); cam.centre = 0.9; },
+  centre(): void { cam.centre = 0.9; },
   pause(): void { useGame.getState().go('paused', 'playing'); },
 };
-const KEYMAP: Record<string, () => void> = { Space: actions.jump, KeyE: actions.interact, KeyQ: actions.cycle, KeyF: actions.meow, KeyC: actions.hide, Tab: actions.switchCat, KeyZ: actions.nap, KeyG: actions.groom, KeyT: actions.naughty, KeyL: actions.laser, KeyH: actions.seek };
+const KEYMAP: Record<string, () => void> = { Space: actions.jump, KeyE: actions.interact, KeyQ: actions.cycle, KeyF: actions.meow, KeyC: actions.hide, Tab: actions.switchCat, KeyZ: actions.nap, KeyG: actions.groom, KeyT: actions.naughty, KeyL: actions.laser, KeyH: actions.seek, KeyR: actions.centre };
 
 export function releaseAll(): void { keys.clear(); stick.x = stick.y = 0; stick.run = false; world.input.x = world.input.z = 0; world.input.run = false; world.input.jump = false; dragging = false; }
 export function lockPointer(): void { if (!canvas || isTouch()) return; try { const r = canvas.requestPointerLock() as unknown as Promise<void> | undefined; r?.catch?.(() => undefined); } catch { /* the drag fallback still works */ } }
@@ -45,7 +53,7 @@ export function attachInput(el: HTMLElement): () => void {
   };
   const up = (e: KeyboardEvent): void => { keys.delete(e.code); };
   const move = (e: PointerEvent): void => { if (!playing() || e.pointerType === 'touch') return; if (document.pointerLockElement === el || dragging) lookBy(e.movementX, e.movementY); };
-  const press = (e: PointerEvent): void => { audio.start(); if (!playing() || e.pointerType === 'touch') return; dragging = true; if (document.pointerLockElement !== el && !useGame.getState().hsResult) lockPointer(); };
+  const press = (e: PointerEvent): void => { audio.start(); if (!playing() || e.pointerType === 'touch') return; if (e.button === 1) { e.preventDefault(); actions.centre(); return; } dragging = true; if (document.pointerLockElement !== el && !useGame.getState().hsResult) lockPointer(); };
   const lift = (): void => { dragging = false; };
   const wheel = (e: WheelEvent): void => { if (playing()) cam.dist = Math.max(0.9, Math.min(3.6, cam.dist + Math.sign(e.deltaY) * 0.2)); };
   // Browsers use Escape to let go of the mouse, so letting go also pauses.
@@ -59,5 +67,5 @@ export function attachInput(el: HTMLElement): () => void {
 /** Turns held keys and the joystick into a direction relative to the camera. */
 export function readMovement(): void {
   let x = stick.x, y = stick.y; if (keys.has('KeyD') || keys.has('ArrowRight')) x += 1; if (keys.has('KeyA') || keys.has('ArrowLeft')) x -= 1; if (keys.has('KeyW') || keys.has('ArrowUp')) y += 1; if (keys.has('KeyS') || keys.has('ArrowDown')) y -= 1;
-  const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } const s = Math.sin(cam.yaw), c = Math.cos(cam.yaw); world.input.x = -s * y + c * x; world.input.z = -c * y - s * x; world.input.run = keys.has('ShiftLeft') || keys.has('ShiftRight') || stick.run;
+  const analog = stick.x !== 0 || stick.y !== 0, m = steer.move(x, y, cam.yaw, analog ? '' : `${x},${y}`); world.input.x = m.x; world.input.z = m.z; world.input.run = keys.has('ShiftLeft') || keys.has('ShiftRight') || stick.run;
 }

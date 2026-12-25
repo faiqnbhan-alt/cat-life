@@ -45,7 +45,7 @@ export function interactions(w: World): Interaction[] {
   for (const id of CAT_IDS) {
     if (id === c.id) continue; const o = w.cats[id]; if (Math.abs(o.pos.y - c.pos.y) > 0.4 || o.hidden) continue;
     const quiet = o.state === 'Sleep' || o.needs.hygiene < 55;
-    add(o.pos.x, o.pos.z, o.pos.y, 0.8, 0.2, { id: `c.${id}`, label: quiet ? `Groom ${CATS[id].name}` : `Play with ${CATS[id].name}`, icon: quiet ? 'heart' : 'paw', make: () => (quiet ? A.groomFriend(w, c, o) : A.playCat(w, c, o)) });
+    add(o.pos.x, o.pos.z, o.pos.y, 1.05, 0.3, { id: `c.${id}`, label: quiet ? `Groom ${CATS[id].name}` : `Play with ${CATS[id].name}`, icon: quiet ? 'heart' : 'paw', make: () => (quiet ? A.groomFriend(w, c, o) : A.playCat(w, c, o)) });
   }
   w.butterflies.forEach((b, i) => add(b.x, b.z, 0, 1.5, 0.5, { id: `b${i}`, label: 'Chase the butterfly', icon: 'paw', make: () => A.chaseButterfly(w, c, i) }));
   return out.sort((a, b) => a.s - b.s).slice(0, 4).map((x) => x.i);

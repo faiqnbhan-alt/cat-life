@@ -1,6 +1,7 @@
 import { MOVE } from '../config/balance';
 import type { Box } from '../environment/builder';
 import type { V3 } from '../game/types';
+import { resolveBody, type Pose } from './body';
 
 /** Collision for characters against the house. Loose objects are simulated by Rapier. */
 export class CollisionWorld {
@@ -62,11 +63,11 @@ export class CollisionWorld {
 
 export interface Mover { pos: V3; vy: number; grounded: boolean; crouch: boolean }
 /** Moves a cat by a horizontal step with gravity, steps, ledges and ceilings. */
-export function moveCat(w: CollisionWorld, m: Mover, dx: number, dz: number, dt: number, pushing: boolean): { landed: number; hit: Box | null } {
+export function moveCat(w: CollisionWorld, m: Mover, dx: number, dz: number, dt: number, pushing: boolean, body?: Pose): { landed: number; hit: Box | null } {
   const r = MOVE.radius, h = m.crouch ? MOVE.crouchHeight : MOVE.height;
   const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / 0.06));
   let hit: Box | null = null;
-  for (let i = 0; i < n; i++) { m.pos.x += dx / n; m.pos.z += dz / n; hit = w.resolve(m.pos, r, h, MOVE.step) ?? hit; }
+  for (let i = 0; i < n; i++) { m.pos.x += dx / n; m.pos.z += dz / n; hit = (body ? resolveBody(w, m.pos, body, h, MOVE.step, !m.grounded) : w.resolve(m.pos, r, h, MOVE.step)) ?? hit; }
   let landed = 0;
   if (!m.grounded || m.vy > 0) {
     m.vy -= MOVE.gravity * dt;

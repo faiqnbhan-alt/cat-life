@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { Mat } from './builder';
 import { detailMaps } from './textures';
+import { seeThrough } from './seeThrough';
 
 /** Shared materials. Colour comes from the vertices, grain from the texture. */
 let mats: Record<Mat, THREE.MeshStandardMaterial> | null = null;
@@ -13,5 +14,14 @@ export function materials(): Record<Mat, THREE.MeshStandardMaterial> {
     glass: std('glass', 0.06, 0, { transparent: true, opacity: 0.42, depthWrite: false, envMapIntensity: 1.6 }), mirror: std('mirror', 0.08, 0.6, { envMapIntensity: 2 }), water: std('water', 0.05, 0.1, { transparent: true, opacity: 0.8 }),
     glow: std('glow', 0.6, 0, { emissive: '#ffcf87', emissiveIntensity: 0.25 }),
   };
+  for (const m of Object.values(mats)) seeThrough(m);
   return mats;
 }
+/** For hats and collars, which must never be cut away from the cat that wears them. */
+const worn = new Map<Mat, THREE.MeshStandardMaterial>();
+export function wornMaterial(m: Mat): THREE.MeshStandardMaterial {
+  const hit = worn.get(m); if (hit) return hit; const s = materials()[m];
+  const c = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: s.roughness, metalness: s.metalness, map: s.map, bumpMap: s.bumpMap, bumpScale: s.bumpScale, side: s.side, transparent: s.transparent, opacity: s.opacity, depthWrite: s.depthWrite, emissive: s.emissive, emissiveIntensity: s.emissiveIntensity }); worn.set(m, c); return c;
+}
+/** Copies for one door, so it can fade without its neighbours. */
+export const doorMaterials = (ghost: { value: number }): Partial<Record<Mat, THREE.MeshStandardMaterial>> => Object.fromEntries((['paint', 'plastic', 'metal'] as Mat[]).map((k) => { const m = materials()[k], c = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: m.roughness, metalness: m.metalness, map: m.map, bumpMap: m.bumpMap, bumpScale: m.bumpScale }); return [k, seeThrough(c, ghost)]; }));

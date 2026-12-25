@@ -2,6 +2,7 @@ import { MOVE } from '../config/balance';
 import { CATS } from '../config/cats';
 import { angleTo, clamp, dist2, turnTo, type Cat, type World } from '../game/world';
 import type { V3 } from '../game/types';
+import { fitYaw } from '../physics/body';
 
 /** Carries out a cat's current action: walk there, hop into place, then do it. */
 const arcTo = (c: Cat, to: V3): void => {
@@ -71,6 +72,7 @@ export function stepCat(w: World, c: Cat, dt: number): void {
   // do
   c.speed = 0; c.state = a.state; c.anim = a.anim;
   if (a.yaw !== undefined) c.yaw = turnTo(c.yaw, a.yaw, dt * 7);
+  else if (!a.to && !a.track && c.pos.y < 0.1) c.yaw = turnTo(c.yaw, fitYaw(w.col, c.pos, c.yaw, CATS[c.id].scale), dt * 4);
   c.look = a.look?.() ?? null;
   if (a.look && a.track && c.look) c.yaw = turnTo(c.yaw, angleTo(c.pos, c.look), dt * 6);
   const early = a.tick?.(dt, c.actT);
@@ -97,11 +99,11 @@ function walk(w: World, c: Cat, goal: { x: number; z: number }, run: boolean, mo
   if (d < 0.1) { c.pathI++; if (c.pathI >= c.path.length) { if (moving) { c.path = null; } else { c.pos.x += (pt.x - c.pos.x) * 0.5; c.pos.z += (pt.z - c.pos.z) * 0.5; } } return; }
   const top = (run ? MOVE.run * 0.82 : MOVE.walk) * CATS[c.id].speed * (c.needs.energy < 12 ? 0.75 : 1);
   c.speed += clamp(top - c.speed, -MOVE.accel * dt, MOVE.accel * 0.7 * dt);
-  const want = angleTo(c.pos, pt); c.yaw = turnTo(c.yaw, want, dt * (run ? 12 : 9));
+  const want = fitYaw(w.col, c.pos, angleTo(c.pos, pt), CATS[c.id].scale, MOVE.crouchHeight); c.yaw = turnTo(c.yaw, want, dt * (run ? 15 : 12));
   let dx = (pt.x - c.pos.x) / d, dz = (pt.z - c.pos.z) / d;
   // Steer around other bodies.
   for (const o of [...Object.values(w.cats), ...Object.values(w.humans)]) {
-    if (o === (c as unknown)) continue; const od = dist2(o.pos, c.pos); const rr = 'needs' in o ? 0.36 : 0.42;
+    if (o === (c as unknown)) continue; const od = dist2(o.pos, c.pos); const rr = 'needs' in o ? 0.58 : 0.46;
     if (od < rr && od > 0.01 && Math.abs(o.pos.y - c.pos.y) < 0.4 && !(c.action?.track && od < (c.action.reach ?? 0.4) + 0.1)) { const k = (rr - od) / rr * 1.3, ox = (c.pos.x - o.pos.x) / od, oz = (c.pos.z - o.pos.z) / od; dx += ox * k - oz * k * 0.7; dz += oz * k + ox * k * 0.7; }
   }
   const l = Math.hypot(dx, dz) || 1, st = Math.min(c.speed * dt, d + 0.02), bx = c.pos.x, bz = c.pos.z;

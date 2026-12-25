@@ -1,8 +1,10 @@
-import { CHAOS, NEEDS, PHYSICS, TIME } from '../config/balance';
+import { CHAOS, MOVE, NEEDS, PHYSICS, TIME } from '../config/balance';
 import { CATS } from '../config/cats';
 import { PROPS } from '../config/props';
 import { COLLECTIBLES, roomAt } from '../environment/layout';
 import { stepCat } from '../ai/catRunner';
+import { stepDoors } from '../environment/doors';
+import { bodiesApart, poseOf, resolveBody, tailBlocked } from '../physics/body';
 import { thinkCat } from '../ai/catBrain';
 import { stepHuman } from '../ai/humanRunner';
 import { thinkHuman, wireSenses } from '../ai/humanBrain';
@@ -36,7 +38,9 @@ export function step(w: World, dt: number): void {
     if (h.say && h.say.until < w.clock) h.say = null;
   }
   if (w.tvOn && w.cooled(w.humans.fahim, 'tvCheck')) { w.setCool(w.humans.fahim, 'tvCheck', 12); if (!HUMAN_IDS.some((h) => w.humans[h].state === 'WatchTV') && Math.random() < 0.3) w.tvOn = false; }
-  separateCats(w);
+  stepDoors(w.doors, Object.values(w.humans), Object.values(w.cats), dt);
+  separateCats(w); for (const id of CAT_IDS) stepBack(w, w.cats[id], dt);
+  for (const id of CAT_IDS) { const c = w.cats[id], t = c.arcs.length ? 0 : tailBlocked(w.col, c.pos, poseOf(c)); c.tuck += (t - c.tuck) * Math.min(1, dt * 9); }
   props(w); messes(w, dt); chaos(w, dt); flutter(w, dt); laser(w);
   stepHideSeek(w, dt); stepEvents(w);
   if (w.controlled) for (const k of COLLECTIBLES) if (Math.abs(k.x - w.cat.pos.x) < 0.45 && Math.abs(k.z - w.cat.pos.z) < 0.45 && Math.abs(k.y - w.cat.pos.y) < 0.4 && !(w.progress.sets.collectibles ?? []).includes(k.id)) w.bus.emit('collectible', { id: k.id, cat: w.player });
@@ -57,12 +61,26 @@ function fallIfNeeded(w: World, c: Cat, dt: number): void {
   if (c.arcs.length || c.grounded) return;
   const g = w.col.ground(c.pos.x, c.pos.z, 0.06, c.pos.y + 0.1); c.vy -= 15 * dt; c.pos.y += c.vy * dt; if (c.pos.y <= g) { c.pos.y = g; c.vy = 0; c.grounded = true; }
 }
+/** Keeps whole bodies apart, nose to rump. A cat settled on a spot stays put and the other
+ *  one makes room; two cats on the move share the push. */
 function separateCats(w: World): void {
+  const settled = (c: Cat): boolean => c.arcs.length > 0 || !c.grounded || (!!c.action && c.phase !== 'go' && (!!c.action.to || c.state === 'Sleep'));
   for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) {
-    const a = w.cats[CAT_IDS[i]], b = w.cats[CAT_IDS[j]], d = dist2(a.pos, b.pos); if (d > 0.24 || d < 1e-4 || Math.abs(a.pos.y - b.pos.y) > 0.25) continue;
-    const k = (0.24 - d) / 2 / d, dx = (a.pos.x - b.pos.x) * k, dz = (a.pos.z - b.pos.z) * k;
-    if (!a.action || a.phase === 'go') { a.pos.x += dx; a.pos.z += dz; } if (!b.action || b.phase === 'go') { b.pos.x -= dx; b.pos.z -= dz; }
+    const a = w.cats[CAT_IDS[i]], b = w.cats[CAT_IDS[j]]; if (dist2(a.pos, b.pos) > 1) continue;
+    const s = bodiesApart(a.pos, poseOf(a), b.pos, poseOf(b)); if (!s) continue;
+    const fa = !settled(a), fb = !settled(b), k = fa && fb ? 0.5 : 1;
+    if (fa) nudge(w, a, s.x * k, s.z * k); if (fb) nudge(w, b, -s.x * k, -s.z * k);
   }
+}
+/** Nobody stands about with their nose in the sofa once they are done with it. */
+function stepBack(w: World, c: Cat, dt: number): void {
+  if (c.arcs.length || !c.grounded || c.pos.y > 0.1 || (c.action && (c.phase === 'go' || c.action.to))) return;
+  const q = { ...c.pos }; resolveBody(w.col, q, poseOf(c), MOVE.crouchHeight, MOVE.step); const d = Math.hypot(q.x - c.pos.x, q.z - c.pos.z); if (d < 0.002) return;
+  const k = Math.min(1, (1.1 * dt) / d); c.pos.x += (q.x - c.pos.x) * k; c.pos.z += (q.z - c.pos.z) * k; c.dist += d * k;
+}
+function nudge(w: World, c: Cat, x: number, z: number): void {
+  const l = Math.hypot(x, z), m = Math.min(l, 0.05) / (l || 1); c.pos.x += x * m; c.pos.z += z * m;
+  w.col.resolve(c.pos, MOVE.radius, MOVE.crouchHeight, MOVE.step);
 }
 export function switchCat(w: World, to: CatId): void {
   if (to === w.player) return; const old = w.cat;

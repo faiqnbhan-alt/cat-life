@@ -7,6 +7,7 @@ import { PROPS } from '../config/props';
 import { FurnitureBuilder } from '../environment/builder';
 import { mergeByMaterial } from '../environment/partGeometry';
 import { materials } from '../environment/materials';
+import { seeThrough } from '../environment/seeThrough';
 import { propImpact, propMoved } from '../game/sim';
 import type { PropState, World } from '../game/world';
 import { CAT_IDS, HUMAN_IDS, type CatId } from '../game/types';
@@ -19,7 +20,7 @@ let solid: THREE.MeshStandardMaterial | null = null;
 /** One mesh for the opaque part of an object, plus glass or glow where it has any. */
 export function propLook(type: string): Look {
   const hit = looks.get(type); if (hit) return hit;
-  solid ??= new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.48 });
+  solid ??= seeThrough(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.48 }));
   const b = new FurnitureBuilder(); PROPS[type].draw(b); const out: Look = [], rest: THREE.BufferGeometry[] = [];
   mergeByMaterial([{ parts: b.parts }]).forEach((g, m) => { if (m === 'glass' || m === 'glow' || m === 'water' || m === 'metal') out.push({ mat: materials()[m], geo: g }); else rest.push(g); });
   if (rest.length) out.unshift({ mat: solid, geo: mergeGeometries(rest) as THREE.BufferGeometry }); looks.set(type, out); return out;
