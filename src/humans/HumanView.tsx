@@ -61,7 +61,7 @@ export function HumanView({ world, id, look }: { world: World; id: HumanId; look
     m.bones[H.head].position.y -= 0.024;
     // Children and shorter adults have proportionally larger heads.
     m.bones[H.head].scale.setScalar(1.08 + (1.7 - cfg.height) * 0.35);
-    const quilt = meshGroup(new FurnitureBuilder().box(0.62, 0.2, 1.12, 0, 0.12, 0.34, 'fabric', look === 'jersey' ? '#e2492f' : look === 'olive' ? '#2f7f9b' : '#d9748c', { round: 0.09 })); quilt.visible = false;
+    const quilt = meshGroup(new FurnitureBuilder().box(0.72, 0.36, 1.3, 0, 0.15, 0.4, 'fabric', look === 'jersey' ? '#e2492f' : look === 'olive' ? '#2f7f9b' : '#d9748c', { round: 0.15 })); quilt.visible = false;
     return { m, f, body, shirt, scarf, held, quilt, anim: new HumanAnimator(m, cfg.id.length * 1.7, scale) };
   }, [cfg, look, scale]);
   const carried = useRef<{ type: string | null; g: THREE.Group | null }>({ type: null, g: null });
@@ -79,7 +79,7 @@ export function HumanView({ world, id, look }: { world: World; id: HumanId; look
     f.brows.forEach((b, i) => { const s = i ? -1 : 1; b.position.y = EYE_AT[1] + 0.036 - 1.45 + a.brow * 0.008 - Math.max(0, a.browIn) * 0.004; b.rotation.z = Math.PI / 2 - s * (0.1 - a.browIn * 0.42); });
     const op = a.open; f.smile.scale.set(1, op > 0.12 ? 0.02 : Math.abs(a.smile) * 0.75 + 0.08, 1); f.smile.rotation.z = a.smile >= 0 ? Math.PI * 1.1 : Math.PI * 0.1; f.smile.position.y = 1.51 - 1.45 + (a.smile >= 0 ? 0.008 * a.smile : -0.018); f.smile.visible = op <= 0.12;
     f.mouth.visible = op > 0.12; f.mouth.scale.set(0.014 + Math.max(0, a.smile) * 0.007, 0.004 + op * 0.017, 0.0085);
-    for (const k in model.held) { const o = model.held[k], use = h.carry === k && h.anim !== 'sleep'; if (use && !o.parent) model.m.bones[H.hR].add(o); else if (!use && o.parent) o.removeFromParent(); }
+    for (const k in model.held) { const o = model.held[k], use = h.carry === k && h.anim !== 'sleep' && fade.current > 0.5; if (use && !o.parent) model.m.bones[H.hR].add(o); else if (!use && o.parent) o.removeFromParent(); }
     model.held.mop.rotation.set(h.anim === 'clean' ? 0.95 : 0.55, 0, h.anim === 'clean' ? 0.25 : 0.05); model.held.phone.rotation.set(2.5, 0, 0);
     model.quilt.visible = h.anim === 'sleep' && h.seatK > 0.95;
     const want = h.carry === 'prop' ? h.carryProp : null; if (want !== carried.current.type) { carried.current.g?.removeFromParent(); carried.current = { type: want, g: null }; if (want) { const b = new FurnitureBuilder(); PROPS[want].draw(b); const q = meshGroup(b); q.position.set(0, -0.12, 0.05); model.m.bones[H.hR].add(q); carried.current.g = q; } }

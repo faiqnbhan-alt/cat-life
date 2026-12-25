@@ -82,7 +82,7 @@ export interface HideSeek {
 export interface Scar { x: number; y: number; z: number; yaw: number }
 
 export class World {
-  house: House; col: CollisionWorld; nav: { cat: NavGrid; human: NavGrid };
+  house: House; col: CollisionWorld; camCol: CollisionWorld; nav: { cat: NavGrid; human: NavGrid };
   bus = new EventBus();
   /** Seconds of play. */
   clock = 0;
@@ -107,6 +107,7 @@ export class World {
   constructor() {
     this.house = buildHouse();
     this.col = new CollisionWorld(this.house.boxes);
+    this.camCol = new CollisionWorld([...this.house.boxes, ...this.house.veils]);
     this.nav = { cat: new NavGrid(this.house.boxes, 'cat'), human: new NavGrid(this.house.boxes, 'human') };
     this.spots = this.house.spots;
     for (const s of this.spots) {

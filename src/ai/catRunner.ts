@@ -58,7 +58,7 @@ export function stepCat(w: World, c: Cat, dt: number): void {
     if (a.to && (dist2(c.pos, a.to) > 0.05 || Math.abs(a.to.y - c.pos.y) > 0.05)) {
       const flat = Math.abs(a.to.y - c.pos.y) < 0.13;
       if (flat && dist2(c.pos, a.to) < 0.9) {
-        const d = dist2(c.pos, a.to), st = Math.min(d, MOVE.walk * dt); c.yaw = turnTo(c.yaw, d > 0.15 ? angleTo(c.pos, a.to) : a.yaw ?? c.yaw, dt * 9);
+        const d = Math.max(1e-4, dist2(c.pos, a.to)), st = Math.min(d, MOVE.walk * dt); c.yaw = turnTo(c.yaw, d > 0.15 ? angleTo(c.pos, a.to) : a.yaw ?? c.yaw, dt * 9);
         c.pos.x += ((a.to.x - c.pos.x) / d) * st; c.pos.z += ((a.to.z - c.pos.z) / d) * st; c.pos.y += (a.to.y - c.pos.y) * Math.min(1, dt * 10); c.speed = MOVE.walk * 0.6; c.dist += st; c.state = 'Walk'; c.anim = 'walk';
         return;
       }
@@ -84,6 +84,8 @@ function walk(w: World, c: Cat, goal: { x: number; z: number }, run: boolean, mo
     if (!p) { abort(w, c); return; }
     arcTo(c, { x: p.x, y: 0, z: p.z }); return;
   }
+  // Squeezed somewhere off the map? Hop back to the nearest good floor.
+  if (!w.nav.cat.ok(c.pos.x, c.pos.z)) { const p = w.nav.cat.nearest(c.pos.x, c.pos.z, 4); if (p && dist2(p, c.pos) > 0.32) { arcTo(c, { x: p.x, y: 0, z: p.z }); c.path = null; return; } }
   if (!c.path || (moving && w.clock > c.repath)) {
     const direct = dist2(c.pos, goal) < 1.6 && w.nav.cat.clear(c.pos, goal);
     c.path = direct ? [{ x: goal.x, z: goal.z }] : w.nav.cat.path(c.pos, goal); c.pathI = 0; c.repath = w.clock + (moving ? 0.35 : 99);

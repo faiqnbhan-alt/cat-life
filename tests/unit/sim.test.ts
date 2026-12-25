@@ -21,3 +21,18 @@ describe('a day in the house with nobody playing', () => {
   it('refills bowls, tidies and repairs', () => { expect(seen.bowlFilled).toBeGreaterThan(1); expect(seen.propTidied).toBeGreaterThan(1); expect(seen.furnitureRepaired).toBeGreaterThan(0); });
   it('never teleports anyone', () => expect(teleports).toBe(0));
 });
+
+it('never strands or corrupts anyone over many days', () => {
+  for (let k = 0; k < 12; k++) {
+    const w = createWorld(); let n = 0; const since: Record<string, [number, number, number]> = {};
+    run(w, 2880, () => {
+      if (++n % 15) return;
+      for (const a of [...Object.values(w.cats), ...Object.values(w.humans)]) if (!Number.isFinite(a.pos.x + a.pos.y + a.pos.z + a.yaw)) throw new Error(`${a.id} has an invalid position`);
+      for (const c of Object.values(w.cats)) {
+        const p = w.nav.cat.nearest(c.pos.x, c.pos.z, 5); if (!p) throw new Error(`${c.id} is off the map`);
+        const far = Math.hypot(p.x - c.pos.x, p.z - c.pos.z) > 0.5 && c.pos.y < 0.1 && !c.action?.spot && !c.arcs.length; const s = since[c.id]; if (!far) delete since[c.id]; else if (!s) since[c.id] = [c.pos.x, c.pos.z, w.clock]; else if (w.clock - s[2] > 30) throw new Error(`${c.id} stranded at ${s[0].toFixed(2)}, ${s[1].toFixed(2)}`);
+        for (const q of ['hunger', 'thirst', 'energy'] as const) if (c.needs[q] <= 0) throw new Error(`${c.id} ran out of ${q}`);
+      }
+    });
+  }
+}, 200000);

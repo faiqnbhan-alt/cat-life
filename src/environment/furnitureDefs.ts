@@ -92,13 +92,13 @@ export const FURNITURE: Record<string, Def> = {
   catTree(b) {
     const c = '#b8a88f', p = '#e0c79c';
     b.sbox(0.8, 0.07, 0.6, 0, 0.035, 0, 'shag', c);
-    b.cyl(0.05, 0.05, 0.5, -0.27, 0.3, 0, 'rattan', p).cyl(0.05, 0.05, 1.1, 0.27, 0.6, -0.12, 'rattan', p).cyl(0.05, 0.05, 0.55, 0.05, 1.42, -0.12, 'rattan', p);
-    b.sbox(0.42, 0.05, 0.42, -0.22, 0.57, 0.02, 'shag', c).sbox(0.5, 0.05, 0.4, 0.15, 1.14, -0.08, 'shag', c).sbox(0.44, 0.06, 0.38, 0.05, 1.7, -0.1, 'shag', c);
+    b.cyl(0.05, 0.05, 0.5, -0.27, 0.3, 0, 'rattan', p).cyl(0.05, 0.05, 1.1, 0.27, 0.6, -0.12, 'rattan', p).cyl(0.05, 0.05, 0.55, 0.045, 1.42, -0.14, 'rattan', p);
+    b.sbox(0.42, 0.05, 0.42, -0.22, 0.57, 0.02, 'shag', c).sbox(0.44, 0.05, 0.42, 0.23, 1.14, -0.06, 'shag', c).sbox(0.42, 0.06, 0.38, -0.13, 1.7, -0.1, 'shag', c);
     b.box(0.4, 0.38, 0.38, 0.17, 0.28, 0.06, 'shag', c, { round: 0.04 }).solid(0.4, 0.4, 0.38, 0.17, 0.07, 0.06, { cam: false }).cyl(0.11, 0.11, 0.02, 0.17, 0.28, 0.255, 'plastic', '#3a332d', { rx: Math.PI / 2 });
     b.ball(0.035, 0.035, 0.035, -0.4, 0.4, 0.2, 'fabric', '#e8436a').cyl(0.004, 0.004, 0.14, -0.4, 0.49, 0.2, 'plastic', '#efe6d2', { seg: 6 });
     b.spot({ kind: 'perch', x: -0.22, y: 0.595, z: 0.02, yaw: 0.3, label: 'Cat tree' });
-    b.spot({ kind: 'window', x: 0.15, y: 1.165, z: -0.08, yaw: Math.PI, label: 'Cat tree lookout' });
-    b.spot({ kind: 'sleep', x: 0.05, y: 1.73, z: -0.1, yaw: 0.8, label: 'Top of the cat tree', comfort: 1 });
+    b.spot({ kind: 'window', x: 0.23, y: 1.165, z: -0.06, yaw: Math.PI, label: 'Cat tree lookout' });
+    b.spot({ kind: 'sleep', x: -0.13, y: 1.73, z: -0.1, yaw: 0.8, label: 'Top of the cat tree', comfort: 1 });
     b.spot({ kind: 'scratch', x: -0.27, y: 0.07, z: 0.24, yaw: Math.PI, label: 'cat tree post', scratchType: 'post' });
     b.spot({ kind: 'hide', x: 0, y: 0, z: -0.5, yaw: Math.PI / 2, label: 'Behind the cat tree', hideType: 'behindFurniture' });
   },

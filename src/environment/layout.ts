@@ -91,14 +91,14 @@ export const LOOSE_PROPS: { type: string; x: number; y: number; z: number }[] = 
 /** Hidden golden fish biscuits. */
 export const COLLECTIBLES: { id: string; x: number; y: number; z: number; hint: string }[] = [
   { id: 'c1', x: -7.76, y: 1.95, z: 4.6, hint: 'A reader would look up' }, { id: 'c2', x: -4.42, y: 1.82, z: -5.6, hint: 'Cold below, warm on top' }, { id: 'c3', x: 0.1, y: 0.05, z: 3.6, hint: 'Monsters hide here too' },
-  { id: 'c4', x: 7.5, y: 1.78, z: 3.75, hint: 'King of the cat café' }, { id: 'c5', x: 0.0, y: 0.2, z: -5.5, hint: 'Rub-a-dub-dub' }, { id: 'c6', x: 7.7, y: 0.05, z: -5.6, hint: 'Under Juwan’s dreams' },
+  { id: 'c4', x: 7.5, y: 1.78, z: 3.57, hint: 'King of the cat café' }, { id: 'c5', x: 0.0, y: 0.2, z: -5.5, hint: 'Rub-a-dub-dub' }, { id: 'c6', x: 7.7, y: 0.05, z: -5.6, hint: 'Under Juwan’s dreams' },
   { id: 'c7', x: -8.5, y: 0.05, z: 14.5, hint: 'The far corner of the lawn' }, { id: 'c8', x: 7.6, y: 0.05, z: 12.2, hint: 'The shed keeps a secret' }, { id: 'c9', x: 10.0, y: 0.05, z: 2.5, hint: 'A room with a view' },
   { id: 'c10', x: -6.1, y: 0.05, z: -1.25, hint: 'Snacks are kept here' }, { id: 'c11', x: 4.72, y: 0.1, z: 2.2, hint: 'Among the coats' }, { id: 'c12', x: 4.15, y: 0.05, z: -4.6, hint: 'Near the mops' },
 ];
 
 export interface WorldPart extends Part { f: string; x: number; z: number; r: number }
 export interface PropPlacement { id: string; type: string; x: number; y: number; z: number; yaw: number }
-export interface House { boxes: Box[]; spots: Spot[]; parts: { f: string; type: string; x: number; z: number; r: number; parts: Part[] }[]; props: PropPlacement[] }
+export interface House { boxes: Box[]; /** Curtains: they stop the camera but nobody else. */ veils: Box[]; spots: Spot[]; parts: { f: string; type: string; x: number; z: number; r: number; parts: Part[] }[]; props: PropPlacement[] }
 
 const rotXZ = (x: number, z: number, r: number): [number, number] => (r === 0 ? [x, z] : r === 1 ? [z, -x] : r === 2 ? [-x, -z] : [-z, x]);
 
@@ -131,12 +131,13 @@ function wallBoxes(out: Box[]): void {
   // Balcony railing and garden fence. Taller than any jump so nobody falls off the hill.
   const fence = (x0: number, x1: number, z0: number, z1: number): void => { out.push({ x0, x1, z0, z1, y0: 0, y1: 4, f: 'fence', cam: false, see: false }); };
   const b = ROOM_BY_ID.balcony, g = ROOM_BY_ID.garden;
-  fence(b.x1 - 0.06, b.x1 + 0.1, b.z0, b.z1); fence(b.x0, b.x1, b.z0 - 0.1, b.z0 + 0.06); fence(b.x0, b.x1, b.z1 - 0.06, b.z1 + 0.1);
-  fence(g.x0 - 0.1, g.x0 + 0.06, g.z0, g.z1); fence(g.x1 - 0.06, g.x1 + 0.1, g.z0, g.z1); fence(g.x0, g.x1, g.z1 - 0.06, g.z1 + 0.1); fence(g.x0, -8, g.z0 - 0.1, g.z0 + 0.06);
+  // Thick on the outside, so a crowded cat is always pushed back in.
+  fence(b.x1 - 0.06, b.x1 + 1, b.z0 - 1, b.z1 + 1); fence(b.x0 + 0.07, b.x1, b.z0 - 1, b.z0 + 0.06); fence(b.x0 + 0.07, b.x1, b.z1 - 0.06, b.z1 + 1);
+  fence(g.x0 - 1, g.x0 + 0.06, g.z0, g.z1 + 1); fence(g.x1 - 0.06, g.x1 + 1, g.z0 + 0.07, g.z1 + 1); fence(g.x0, g.x1, g.z1 - 0.06, g.z1 + 1); fence(g.x0, -8.07, g.z0 - 1, g.z0 + 0.06);
 }
 
 export function buildHouse(): House {
-  const house: House = { boxes: [], spots: [], parts: [], props: [] };
+  const house: House = { boxes: [], veils: [], spots: [], parts: [], props: [] };
   wallBoxes(house.boxes);
   const yawOf = (r: number): number => (r * Math.PI) / 2;
   for (const pl of PLACEMENTS) {
@@ -145,6 +146,7 @@ export function buildHouse(): House {
     const b = new FurnitureBuilder();
     def(b, pl.o ?? {});
     house.parts.push({ f: pl.id, type: pl.type, x: pl.x, z: pl.z, r: pl.r, parts: b.parts });
+    if (pl.type === 'curtain') { const w = pl.o?.w ?? 1.8; for (const k of [-1, 1]) house.veils.push({ x0: pl.x + k * (w / 2) - 0.3, x1: pl.x + k * (w / 2) + 0.3, z0: pl.z - 0.1, z1: pl.z + 0.1, y0: 0, y1: 2.3, f: pl.id, cam: true, see: true }); }
     for (const s of b.solids) {
       const [cx, cz] = rotXZ(s.x, s.z, pl.r);
       const w = pl.r % 2 ? s.d : s.w, d = pl.r % 2 ? s.w : s.d;
