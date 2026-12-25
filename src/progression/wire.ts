@@ -28,8 +28,9 @@ export function wireProgress(w: World): void {
     if (p.level >= MAX_LEVEL) p.exp = Math.min(p.exp, expForLevel(MAX_LEVEL));
   };
   const unlock = (id: string): void => {
-    const p = w.progress; if (p.unlocked.includes(id)) return; p.unlocked.push(id); bus.emit('unlocked', { item: id });
+    const p = w.progress; if (p.unlocked.includes(id)) return; p.unlocked.push(id);
     if (ITEM_BY_ID[id]?.kind === 'toy') { p.toysOut.push(id); placeToy(w, id); }
+    bus.emit('unlocked', { item: id });
   };
   let checking = false;
   const check = (): void => {

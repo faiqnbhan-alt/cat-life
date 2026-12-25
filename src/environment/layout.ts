@@ -4,13 +4,13 @@ import type { RoomId, Spot } from '../game/types';
 
 export interface Room { id: RoomId; name: string; x0: number; x1: number; z0: number; z1: number; wall: string; floor: 'marble' | 'tile' | 'wood' | 'carpet' | 'deck' | 'grass' | 'check'; tint: string; indoor: boolean; lamp?: [number, number] }
 export const ROOMS: Room[] = [
-  { id: 'living', name: 'Living room', x0: -8, x1: -0.5, z0: -1, z1: 6, wall: '#f3dfb8', floor: 'marble', tint: '#ffffff', indoor: true, lamp: [-5, 2.4] },
-  { id: 'kitchen', name: 'Kitchen', x0: -8, x1: -4, z0: -6, z1: -1, wall: '#cfe6dc', floor: 'check', tint: '#ffffff', indoor: true, lamp: [-6, -3.4] },
+  { id: 'living', name: 'Living room', x0: -8, x1: -0.5, z0: -1, z1: 6, wall: '#f3dfb8', floor: 'marble', tint: '#e6e0d4', indoor: true, lamp: [-5, 2.4] },
+  { id: 'kitchen', name: 'Kitchen', x0: -8, x1: -4, z0: -6, z1: -1, wall: '#cfe6dc', floor: 'check', tint: '#efe9dc', indoor: true, lamp: [-6, -3.4] },
   { id: 'dining', name: 'Dining area', x0: -4, x1: -0.5, z0: -6, z1: -1, wall: '#f5cdb4', floor: 'wood', tint: '#e4bd90', indoor: true, lamp: [-2.3, -3.6] },
   { id: 'bathroom', name: 'Bathroom', x0: -0.5, x1: 2.2, z0: -6, z1: -1, wall: '#bfdfe8', floor: 'tile', tint: '#e2f1f3', indoor: true, lamp: [0.9, -3.4] },
   { id: 'litter', name: 'Cat toilet room', x0: 2.2, x1: 4.4, z0: -6, z1: -1, wall: '#d9d3ee', floor: 'tile', tint: '#efeaf7', indoor: true, lamp: [3.3, -3.4] },
   { id: 'bedroom2', name: 'Second bedroom', x0: 4.4, x1: 8, z0: -6, z1: -1, wall: '#b9d3ea', floor: 'wood', tint: '#d9ab78', indoor: true, lamp: [6.2, -3.5] },
-  { id: 'hallway', name: 'Hallway', x0: -0.5, x1: 8, z0: -1, z1: 0.8, wall: '#f6e9d2', floor: 'marble', tint: '#ffffff', indoor: true, lamp: [3.6, -0.1] },
+  { id: 'hallway', name: 'Hallway', x0: -0.5, x1: 8, z0: -1, z1: 0.8, wall: '#f6e9d2', floor: 'marble', tint: '#e6e0d4', indoor: true, lamp: [3.6, -0.1] },
   { id: 'bedroom1', name: 'Main bedroom', x0: -0.5, x1: 5, z0: 0.8, z1: 6, wall: '#f2c9d2', floor: 'wood', tint: '#c98f62', indoor: true, lamp: [2.2, 3.4] },
   { id: 'feeding', name: 'Cat café', x0: 5, x1: 8, z0: 0.8, z1: 6, wall: '#ffdf97', floor: 'check', tint: '#fff2d2', indoor: true, lamp: [6.5, 3.4] },
   { id: 'balcony', name: 'Balcony', x0: 8, x1: 10.4, z0: -2.6, z1: 2.8, wall: '#ffffff', floor: 'deck', tint: '#c6966a', indoor: false },

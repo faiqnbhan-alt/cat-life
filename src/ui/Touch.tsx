@@ -1,0 +1,23 @@
+import { useEffect, useRef, useState, type PointerEvent as PE } from 'react';
+import { actions, isTouch, lookBy, stick } from '../game/input';
+import { useGame, world } from '../game/store';
+import { audio } from '../audio/audio';
+import { Icon } from './Icon';
+
+/** On-screen joystick, camera drag area and action buttons. */
+export function Touch() {
+  useGame((s) => s.settings.touch); const has = useGame((s) => s.prompts.length > 0), knob = useRef<HTMLDivElement>(null), base = useRef<HTMLDivElement>(null), id = useRef(-1), look = useRef<{ id: number; x: number; y: number } | null>(null), [run, setRun] = useState(false), [more, setMore] = useState(false);
+  useEffect(() => () => { stick.x = stick.y = 0; stick.run = false; }, []);
+  if (!isTouch()) return null;
+  const move = (e: PE): void => { if (e.pointerId !== id.current || !base.current) return; const r = base.current.getBoundingClientRect(), R = r.width / 2; let x = (e.clientX - r.left - R) / (R * 0.75), y = (e.clientY - r.top - R) / (R * 0.75); const l = Math.hypot(x, y); if (l > 1) { x /= l; y /= l; } stick.x = x; stick.y = -y; if (knob.current) knob.current.style.transform = `translate(${x * R * 0.6}px, ${y * R * 0.6}px)`; };
+  const end = (e: PE): void => { if (e.pointerId !== id.current) return; id.current = -1; stick.x = stick.y = 0; if (knob.current) knob.current.style.transform = ''; };
+  const B = ({ n, icon, label, act, on, cls = '' }: { n: string; icon: string; label: string; act: () => void; on?: boolean; cls?: string }) => <button className={`tb ${n} ${cls} ${on ? 'on' : ''}`} aria-label={label} onPointerDown={(e) => { e.preventDefault(); audio.start(); act(); }}><Icon name={icon} size={24} /><span>{label}</span></button>;
+  return (
+    <div className="touch">
+      <div className="look" onPointerDown={(e) => { audio.start(); if (!look.current) { look.current = { id: e.pointerId, x: e.clientX, y: e.clientY }; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } } }} onPointerMove={(e) => { const l = look.current; if (!l || l.id !== e.pointerId) return; lookBy(e.clientX - l.x, e.clientY - l.y, 1.9); l.x = e.clientX; l.y = e.clientY; }} onPointerUp={() => { look.current = null; }} onPointerCancel={() => { look.current = null; }} />
+      <div className="stick" ref={base} onPointerDown={(e) => { audio.start(); id.current = e.pointerId; try { e.currentTarget.setPointerCapture(e.pointerId); } catch { /* pointer already gone */ } move(e); }} onPointerMove={move} onPointerUp={end} onPointerCancel={end}><div className="knob" ref={knob} /></div>
+      <div className="pad"><B n="jump" icon="jump" label="Jump" act={actions.jump} /><B n="act" icon="paw" label="Interact" act={actions.interact} cls={has ? 'hot' : ''} /><B n="run" icon="run" label="Run" on={run} act={() => { stick.run = !stick.run; setRun(stick.run); }} /><B n="meow" icon="meow" label="Meow" act={actions.meow} /><B n="hide" icon="box" label="Hide" on={world.input.crouch} act={actions.hide} /></div>
+      <div className="top-pad"><B n="more" icon="sparkle" label="More" on={more} act={() => setMore(!more)} /><B n="swap" icon="swap" label="Switch" act={actions.switchCat} /><B n="pause" icon="pause" label="Pause" act={actions.pause} />{more && <div className="more-row"><B n="nap" icon="zzz" label="Nap" act={actions.nap} /><B n="groom" icon="comb" label="Groom" act={actions.groom} /><B n="poo" icon="litter" label="Go here" act={actions.naughty} /><B n="seek" icon="eye" label="Seek" act={actions.seek} /><B n="laser" icon="dot" label="Laser" act={actions.laser} /></div>}</div>
+    </div>
+  );
+}

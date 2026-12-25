@@ -7,3 +7,4 @@ references/
 *.key
 test-output/
 *.log
+test-output*
