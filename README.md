@@ -2,7 +2,9 @@
 
 A 3D cat life simulation for the browser. Play as Bella, Tom or Simba while Fahim, Dhilah and Juwan try to keep the house in one piece.
 
-## Run it
+**Play it now:** https://faiqnbhan-alt.github.io/cat-life/ (computer, phone or tablet)
+
+## Run it on your own computer
 
 You need [Node.js](https://nodejs.org) 20.19 or newer.
 
