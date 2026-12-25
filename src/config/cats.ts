@@ -27,13 +27,13 @@ export interface CatConfig {
 export const CATS: Record<CatId, CatConfig> = {
   bella: {
     id: 'bella', name: 'Bella', tagline: 'Curious, cuddly and always up to something',
-    coat: 'blackWhite', scale: 1.12, chub: 1, tailThick: 1, fluff: 1.1, voice: 1.12,
+    coat: 'whiteBlack', scale: 1.12, chub: 1, tailThick: 1, fluff: 1.1, voice: 1.12,
     traits: { curious: 1.7, lazy: 0.7, foodie: 0.9, energetic: 1, mischief: 1.7, affectionate: 1.6, social: 1 },
     speed: 1, napHours: [[13, 15], [23, 5]], likes: ['Shiny things', 'Tall shelves', 'Dhilah'],
   },
   tom: {
     id: 'tom', name: 'Tom', tagline: 'Professional napper, part-time food critic',
-    coat: 'whiteBlack', scale: 1.24, chub: 1.28, tailThick: 1.25, fluff: 1, voice: 0.78,
+    coat: 'blackWhite', scale: 1.24, chub: 1.28, tailThick: 1.25, fluff: 1, voice: 0.78,
     traits: { curious: 0.6, lazy: 1.9, foodie: 1.9, energetic: 0.45, mischief: 0.6, affectionate: 0.9, social: 0.7 },
     speed: 0.86, napHours: [[10, 12], [14, 17], [21, 6]], likes: ['Dinner', 'Second dinner', 'Boxes that fit'],
   },

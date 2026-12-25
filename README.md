@@ -40,7 +40,7 @@ Phones and tablets get a joystick, action buttons and drag-to-look automatically
 
 ## Match the characters to the photos
 
-The reference photos do not say which cat is which, or which boy is Fahim or Juwan. The current pairings are starting points. Change them in the game under Characters, or edit:
+The cats are matched: Bella is the mostly white cat, Tom the mostly black one, Simba the orange one. The photos do not say which boy is Fahim or Juwan, so those two are starting points. Change them in the game under Characters, or edit:
 
 - `src/config/cats.ts` for coats, body shape and personality
 - `src/config/humans.ts` for outfits, schedules and lines
