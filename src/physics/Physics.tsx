@@ -1,5 +1,6 @@
 import { memo, useMemo, useRef, type ReactNode } from 'react';
 import { BallCollider, CapsuleCollider, CuboidCollider, CylinderCollider, Physics, RigidBody, useBeforePhysicsStep, type RapierRigidBody } from '@react-three/rapier';
+import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { PROPS } from '../config/props';
@@ -24,12 +25,16 @@ export function propLook(type: string): Look {
   if (rest.length) out.unshift({ mat: solid, geo: mergeGeometries(rest) as THREE.BufferGeometry }); looks.set(type, out); return out;
 }
 
+/** Objects physics is currently moving. Everything else keeps its last matrix. */
+const moving = new Map<string, { o: THREE.Object3D; left: number }>();
+const shown = new Map<string, { o: THREE.Object3D; p: PropState }>();
 const Prop = memo(function Prop({ p, world }: { p: PropState; world: World }) {
   const d = PROPS[p.type], body = useRef<RapierRigidBody>(null), vis = useRef<THREE.Group>(null), prev = useRef(0), last = useRef(-1), was = useRef(true), look = useMemo(() => propLook(p.type), [p.type]);
   const q = useMemo(() => new THREE.Quaternion(), []), up = useMemo(() => new THREE.Vector3(0, 1, 0), []);
   useBeforePhysicsStep(() => {
     const b = body.current; if (!b) return; const live = p.status === 'home' || p.status === 'displaced';
-    if (live !== was.current) { was.current = live; b.setEnabled(live); if (vis.current) vis.current.visible = live; }
+    if (live !== was.current) { was.current = live; b.setEnabled(live); }
+    const root = vis.current?.parent; if (root && (p.reset || !b.isSleeping())) { root.matrixAutoUpdate = false; moving.set(p.id, { o: root, left: 4 }); }
     if (p.reset) { p.reset = false; b.setTranslation(p.pos, true); b.setRotation(q.setFromAxisAngle(up, p.homeYaw), true); b.setLinvel({ x: 0, y: 0, z: 0 }, true); b.setAngvel({ x: 0, y: 0, z: 0 }, true); p.impulses.length = 0; prev.current = 0; last.current = world.clock; return; }
     if (!live) return;
     for (const i of p.impulses) { b.applyImpulse(i, true); b.applyTorqueImpulse({ x: i.z * 0.018, y: 0.002, z: -i.x * 0.018 }, true); } p.impulses.length = 0;
@@ -43,7 +48,7 @@ const Prop = memo(function Prop({ p, world }: { p: PropState; world: World }) {
         if (prev.current > 0.55 && world.clock - last.current > 0.09) { last.current = world.clock; propImpact(world, p, prev.current); }
       }}>
       {d.shape === 'box' ? <CuboidCollider args={d.size} {...props} /> : d.shape === 'cyl' ? <CylinderCollider args={[d.size[1], d.size[0]]} {...props} /> : <BallCollider args={[d.size[0]]} {...props} />}
-      <group ref={vis}>{look.map((l, i) => <mesh key={i} geometry={l.geo} material={l.mat} castShadow receiveShadow />)}</group>
+      <group ref={(g) => { vis.current = g; if (g) shown.set(p.id, { o: g, p }); else shown.delete(p.id); }} matrixAutoUpdate={false}>{look.map((l, i) => <mesh key={i} geometry={l.geo} material={l.mat} castShadow receiveShadow matrixAutoUpdate={false} />)}</group>
     </RigidBody>
   );
 });
@@ -59,7 +64,16 @@ function Bodies({ world }: { world: World }) {
     {HUMAN_IDS.map((id) => <RigidBody key={id} ref={(b) => { people.current[id] = b; }} type="kinematicPosition" colliders={false} userData={{ human: id }} position={[world.humans[id].pos.x, 0.75, world.humans[id].pos.z]}><CapsuleCollider args={[0.55, 0.15]} /></RigidBody>)}
   </>);
 }
-export function PhysicsWorld({ world, paused, propIds, children }: { world: World; paused: boolean; propIds: string; children?: ReactNode }) {
+function PropDrawing({ far }: { far: number }) {
+  const t = useRef(0);
+  useFrame(({ camera }, dt) => {
+    moving.forEach((m, id) => { m.o.updateMatrix(); m.o.matrixWorldNeedsUpdate = true; if (--m.left <= 0) moving.delete(id); });
+    if ((t.current -= dt) > 0) return; t.current = 0.2; const c = camera.position;
+    shown.forEach(({ o, p }) => { o.visible = (p.status === 'home' || p.status === 'displaced') && Math.hypot(p.pos.x - c.x, p.pos.z - c.z) < far; });
+  });
+  return null;
+}
+export function PhysicsWorld({ world, paused, propIds, far, rate, children }: { world: World; paused: boolean; propIds: string; far: number; rate: number; children?: ReactNode }) {
   const list = useMemo(() => [...world.props.values()], [world, propIds]); // eslint-disable-line react-hooks/exhaustive-deps
-  return <Physics gravity={[0, -9.81, 0]} timeStep={1 / 60} paused={paused} interpolate><House world={world} /><Bodies world={world} />{list.map((p) => <Prop key={`${p.id}:${propIds.split('|')[0]}`} p={p} world={world} />)}{children}</Physics>;
+  return <Physics gravity={[0, -9.81, 0]} timeStep={1 / rate} paused={paused} interpolate><House world={world} /><Bodies world={world} />{list.map((p) => <Prop key={`${p.id}:${propIds.split('|')[0]}`} p={p} world={world} />)}<PropDrawing far={far} />{children}</Physics>;
 }

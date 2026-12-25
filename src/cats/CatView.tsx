@@ -6,6 +6,7 @@ import type { CatId } from '../game/types';
 import type { World } from '../game/world';
 import { CatAnimator } from '../animations/catAnimator';
 import { furGeometry, furMaterial } from '../characters/fur';
+import { bake } from '../characters/merge';
 import { mergeByMaterial } from '../environment/partGeometry';
 import { materials } from '../environment/materials';
 import { WEARABLES } from './wearables';
@@ -17,23 +18,24 @@ const black = new THREE.MeshStandardMaterial({ color: '#08080a', roughness: 0.12
 const ball = new THREE.SphereGeometry(1, 20, 14);
 const at = (o: THREE.Object3D, x: number, y: number, z: number): THREE.Object3D => { o.position.set(x, y - 0.3, z - 0.205); return o; };
 
-function makeFace(coat: CoatId): { group: THREE.Group; eyes: THREE.Group[]; pupils: THREE.Mesh[]; mouth: THREE.Mesh; iris: THREE.MeshStandardMaterial; nose: THREE.MeshStandardMaterial } {
+function makeFace(coat: CoatId): { group: THREE.Group; eyes: THREE.Group[]; pupils: THREE.Mesh[]; mouth: THREE.Mesh } {
   const group = new THREE.Group(), eyes: THREE.Group[] = [], pupils: THREE.Mesh[] = [];
-  const iris = new THREE.MeshStandardMaterial({ color: COATS[coat].eyes, roughness: 0.08, emissive: COATS[coat].eyes, emissiveIntensity: 0.12 }), nose = new THREE.MeshStandardMaterial({ color: COATS[coat].skin, roughness: 0.45 });
+  const iris = new THREE.MeshStandardMaterial({ color: COATS[coat].eyes, roughness: 0.08 }), nose = new THREE.MeshStandardMaterial({ color: COATS[coat].skin, roughness: 0.45 });
   for (const s of [1, -1]) {
     const e = new THREE.Group(); at(e, s * EYE[0], EYE[1], EYE[2]); e.rotation.y = s * 0.3; e.rotation.x = -0.06;
     const rim = new THREE.Mesh(ball, black); rim.scale.set(0.0208, 0.0208, 0.012); rim.position.z = -0.0015; const i = new THREE.Mesh(ball, iris); i.scale.set(0.0188, 0.0188, 0.0148); i.position.z = 0.0002;
     const p = new THREE.Mesh(ball, black); p.scale.set(0.007, 0.0145, 0.0045); p.position.z = 0.0118; const h = new THREE.Mesh(ball, shine); h.scale.setScalar(0.0037); h.position.set(0.0058, 0.0072, 0.0138); const h2 = new THREE.Mesh(ball, shine); h2.scale.setScalar(0.0018); h2.position.set(-0.0055, -0.0055, 0.0142);
-    e.add(rim, i, p, h, h2); group.add(e); eyes.push(e); pupils.push(p);
+    const base = new THREE.Group(); base.add(rim, i, h, h2); e.add(bake(base, 0.1), p); group.add(e); eyes.push(e); pupils.push(p);
   }
-  const n = new THREE.Mesh(ball, nose); at(n, 0, 0.3125, 0.3385); n.scale.set(0.0092, 0.0064, 0.0052); group.add(n);
-  const arc = new THREE.TorusGeometry(0.0078, 0.0011, 6, 12, Math.PI); for (const s of [1, -1]) { const m = new THREE.Mesh(arc, lip); at(m, s * 0.0076, 0.3, 0.3375); m.rotation.set(-0.1, s * 0.3, Math.PI); group.add(m); }
+  const still = new THREE.Group(); const n = new THREE.Mesh(ball, nose); at(n, 0, 0.3125, 0.3385); n.scale.set(0.0092, 0.0064, 0.0052); still.add(n);
+  const arc = new THREE.TorusGeometry(0.0078, 0.0011, 6, 12, Math.PI); for (const s of [1, -1]) { const m = new THREE.Mesh(arc, lip); at(m, s * 0.0076, 0.3, 0.3375); m.rotation.set(-0.1, s * 0.3, Math.PI); still.add(m); }
   const mouth = new THREE.Mesh(ball, mouthMat); at(mouth, 0, 0.2895, 0.3245); mouth.scale.set(0.012, 0.001, 0.008); group.add(mouth);
   const wg = new THREE.CylinderGeometry(0.00025, 0.0008, 0.1, 4); wg.translate(0, 0.05, 0);
-  for (const s of [1, -1]) for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(wg, whisker); at(m, s * 0.027, 0.302 - k * 0.0035, 0.326); m.rotation.set(0.35, 0, -s * (1.28 + k * 0.14)); group.add(m); }
-  for (const s of [1, -1]) for (let k = 0; k < 2; k++) { const m = new THREE.Mesh(wg, whisker); at(m, s * 0.03, 0.357, 0.292); m.scale.setScalar(0.6); m.rotation.set(0.6, 0, -s * (0.35 + k * 0.3)); group.add(m); }
+  for (const s of [1, -1]) for (let k = 0; k < 4; k++) { const m = new THREE.Mesh(wg, whisker); at(m, s * 0.027, 0.302 - k * 0.0035, 0.326); m.rotation.set(0.35, 0, -s * (1.28 + k * 0.14)); still.add(m); }
+  for (const s of [1, -1]) for (let k = 0; k < 2; k++) { const m = new THREE.Mesh(wg, whisker); at(m, s * 0.03, 0.357, 0.292); m.scale.setScalar(0.6); m.rotation.set(0.6, 0, -s * (0.35 + k * 0.3)); still.add(m); }
+  group.add(bake(still, 0.5));
   group.traverse((o) => { o.castShadow = false; });
-  return { group, eyes, pupils, mouth, iris, nose };
+  return { group, eyes, pupils, mouth };
 }
 
 /** One cat: skinned body, fur shells, face and whatever it is wearing. */

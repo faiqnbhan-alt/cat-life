@@ -9,6 +9,7 @@ import { FLOORS, floorTexture, scratchTexture, wallTexture } from './textures';
 import { mergeByMaterial } from './partGeometry';
 import { materials, nightGlow } from './materials';
 import { FurnitureBuilder } from './builder';
+import { freeze } from '../characters/merge';
 
 const wallOf = (x: number, z: number): string => { const r = ROOMS.find((q) => q.id === roomAt(x, z)); return !r || !r.indoor ? '#fff4e0' : r.wall; };
 const c = new THREE.Color();
@@ -94,8 +95,8 @@ export function HouseView({ world, reflections, lamps }: { world: World; reflect
   });
   const roof = useMemo(() => { const b = new FurnitureBuilder(); const T = '#b5533c'; b.box(16.9, 0.12, 6.9, 0, 3.75, -3.15, 'paint', T, { rx: -0.36 }).box(16.9, 0.12, 6.9, 0, 3.75, 3.15, 'paint', T, { rx: 0.36 }).box(17, 0.16, 0.3, 0, 4.98, 0, 'paint', '#8f3f2c'); for (let i = 0; i < 33; i++) for (const s of [1, -1]) b.box(0.07, 0.06, 6.9, -8.3 + i * 0.52, 3.84, s * 3.17, 'paint', '#a0472f', { rx: s * 0.36, round: 0 }); for (const s of [1, -1]) for (let k = 0; k < 6; k++) b.box(0.13, 0.42, 12 - k * 2.05, s * 8, 2.8 + k * 0.4, 0, 'paint', '#fff4e0', { round: 0 }); return mergeByMaterial([{ parts: b.parts }]); }, []);
   const mats = materials();
-  return (
-    <group>
+  return (<>
+    <group ref={freeze}>
       <mesh geometry={walls} castShadow receiveShadow><meshStandardMaterial vertexColors map={wallTexture()} bumpMap={wallTexture()} bumpScale={0.4} roughness={0.88} /></mesh>
       {[...trim].map(([m, g]) => <mesh key={m} geometry={g} material={mats[m]} castShadow receiveShadow />)}
       <mesh geometry={glass} renderOrder={3}><meshStandardMaterial color="#d6eef5" transparent opacity={0.16} roughness={0.03} depthWrite={false} side={THREE.DoubleSide} envMapIntensity={1.4} /></mesh>
@@ -103,10 +104,11 @@ export function HouseView({ world, reflections, lamps }: { world: World; reflect
       <mesh position={[0, WALL_H + 0.05, 0]} castShadow receiveShadow><boxGeometry args={[16.14, 0.1, 12.14]} /><meshStandardMaterial color="#fffaf0" roughness={0.95} /></mesh>
       {[...roof].map(([m, g]) => <mesh key={m} geometry={g} material={mats[m]} castShadow />)}
       {[...furniture].map(([m, g]) => <mesh key={m} geometry={g} material={mats[m]} castShadow={m !== 'glass' && m !== 'water'} receiveShadow />)}
-      <Doors world={world} /><Scars world={world} /><Television world={world} />
+    </group>
+    <group><Doors world={world} /><Scars world={world} /><Television world={world} />
       {[0, 1, 2, 3].slice(0, lamps ? 4 : 2).map((i) => <pointLight key={i} ref={(l) => { if (l) lampRefs.current[i] = l; }} color="#ffcb8a" distance={9} decay={1.6} intensity={0} />)}
       {ROOMS.filter((r) => r.lamp).map((r) => <mesh key={r.id} position={[(r.lamp as [number, number])[0], 2.42, (r.lamp as [number, number])[1]]} material={mats.glow}><Pendant /></mesh>)}
     </group>
-  );
+  </>);
 }
 function Pendant() { const g = useMemo(() => { const q = new THREE.SphereGeometry(0.16, 20, 12); q.scale(1, 0.62, 1); const n = q.attributes.position.count, a = new Float32Array(n * 3).fill(1); q.setAttribute('color', new THREE.BufferAttribute(a, 3)); return q; }, []); return <primitive object={g} attach="geometry" />; }

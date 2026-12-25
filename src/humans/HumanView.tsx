@@ -6,6 +6,7 @@ import { PROPS } from '../config/props';
 import type { HumanId } from '../game/types';
 import type { World } from '../game/world';
 import { HumanAnimator } from '../animations/humanAnimator';
+import { bake } from '../characters/merge';
 import { FurnitureBuilder } from '../environment/builder';
 import { mergeByMaterial } from '../environment/partGeometry';
 import { materials } from '../environment/materials';
@@ -21,7 +22,7 @@ function face(lashes: boolean) {
     const e = new THREE.Group(); e.position.set(...local(s * EYE_AT[0], EYE_AT[1], EYE_AT[2] - 0.0045)); e.rotation.y = s * 0.3;
     const w = new THREE.Mesh(ball, white); w.scale.set(0.0205, 0.0215, 0.0112); const i = new THREE.Mesh(ball, iris); i.scale.set(0.0138, 0.0152, 0.0042); i.position.z = 0.0082; const p = new THREE.Mesh(ball, pup); p.scale.set(0.0075, 0.0086, 0.003); p.position.z = 0.0106; const h = new THREE.Mesh(ball, shine); h.scale.setScalar(0.0035); h.position.set(0.0048, 0.0062, 0.0128);
     const lid = new THREE.Mesh(new THREE.TorusGeometry(0.0206, lashes ? 0.0021 : 0.0014, 6, 14, Math.PI * 0.92), browM); lid.position.z = 0.0055; lid.rotation.z = Math.PI * 0.04; lid.scale.y = 1.04;
-    e.add(w, i, p, h, lid); g.add(e); eyes.push(e);
+    const base = new THREE.Group(); base.add(w, i, p, h, lid); e.add(bake(base, 0.16)); g.add(e); eyes.push(e);
     const b = new THREE.Mesh(new THREE.CapsuleGeometry(lashes ? 0.0034 : 0.0046, 0.026, 4, 8), browM); b.position.set(...local(s * 0.043, EYE_AT[1] + 0.036, 0.1125)); b.rotation.set(0, s * 0.35, Math.PI / 2 - s * 0.1); g.add(b); brows.push(b);
   }
   const smile = new THREE.Mesh(new THREE.TorusGeometry(0.0205, 0.0028, 6, 16, Math.PI * 0.8), lipM); smile.position.set(...local(0, 1.522, 0.1125)); smile.rotation.z = Math.PI + Math.PI * 0.1; g.add(smile);
@@ -56,7 +57,7 @@ export function HumanView({ world, id, look }: { world: World; id: HumanId; look
     const body = new THREE.SkinnedMesh(m.body, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78 })); body.add(m.root); body.bind(m.skeleton); body.castShadow = true; body.receiveShadow = true; body.frustumCulled = false;
     const shirt = new THREE.SkinnedMesh(m.shirt, shirtMaterial(L, look === 'olive' ? 1 : look === 'jersey' ? 2 : 0, cfg.build)); shirt.bind(m.skeleton, new THREE.Matrix4()); shirt.castShadow = true; shirt.receiveShadow = true; shirt.frustumCulled = false;
     let scarf: THREE.SkinnedMesh | null = null; if (m.scarf) { scarf = new THREE.SkinnedMesh(m.scarf, L.scarf === 'floral' ? triplanar(floral()) : new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75, side: THREE.DoubleSide })); scarf.bind(m.skeleton, new THREE.Matrix4()); scarf.castShadow = true; scarf.receiveShadow = true; scarf.frustumCulled = false; }
-    m.bones[H.head].add(f.g); const held = heldItems(); for (const k in held) { held[k].position.set(-0.012, -0.03, 0.02); m.bones[H.hR].add(held[k]); }
+    m.bones[H.head].add(f.g); const held = heldItems(); for (const k in held) { held[k].position.set(-0.012, -0.03, 0.02); held[k].visible = true; }
     m.bones[H.head].position.y -= 0.024;
     // Children and shorter adults have proportionally larger heads.
     m.bones[H.head].scale.setScalar(1.08 + (1.7 - cfg.height) * 0.35);
@@ -65,14 +66,20 @@ export function HumanView({ world, id, look }: { world: World; id: HumanId; look
   }, [cfg, look, scale]);
   const carried = useRef<{ type: string | null; g: THREE.Group | null }>({ type: null, g: null });
   useEffect(() => () => { model.body.geometry.dispose(); model.shirt.geometry.dispose(); model.scarf?.geometry.dispose(); }, [model]);
-  useFrame((_, dtRaw) => {
-    const h = world.humans[id], g = group.current; if (!g) return; model.anim.update(h, Math.min(dtRaw, 0.05));
+  const fade = useRef(1);
+  useFrame(({ camera }, dtRaw) => {
+    const h = world.humans[id], g = group.current; if (!g) return;
+    // See-through while standing between the camera and the player's cat.
+    const c = world.cat.pos, ax = c.x - camera.position.x, az = c.z - camera.position.z, l2 = ax * ax + az * az || 1, u = Math.max(0, Math.min(1, ((h.pos.x - camera.position.x) * ax + (h.pos.z - camera.position.z) * az) / l2)), off = Math.hypot(camera.position.x + ax * u - h.pos.x, camera.position.z + az * u - h.pos.z);
+    const block = world.controlled && ((u > 0.02 && u < 0.93 && off < 0.26) || Math.hypot(camera.position.x - h.pos.x, camera.position.z - h.pos.z) < 0.5); fade.current += ((block ? 0.16 : 1) - fade.current) * Math.min(1, dtRaw * 9);
+    for (const m of [model.body, model.shirt, model.scarf]) { if (!m) continue; const mt = m.material as THREE.MeshStandardMaterial, see = fade.current < 0.97; if (mt.transparent !== see) { mt.transparent = see; mt.needsUpdate = true; } mt.opacity = see ? fade.current : 1; }
+    model.f.g.visible = fade.current > 0.5; model.anim.update(h, Math.min(dtRaw, 0.05));
     g.position.set(h.pos.x, h.pos.y, h.pos.z); g.rotation.y = h.yaw; g.scale.setScalar(scale);
     const a = model.anim.face, f = model.f; for (const e of f.eyes) e.scale.y = Math.max(0.07, Math.min(1.25, a.eye));
     f.brows.forEach((b, i) => { const s = i ? -1 : 1; b.position.y = EYE_AT[1] + 0.036 - 1.45 + a.brow * 0.008 - Math.max(0, a.browIn) * 0.004; b.rotation.z = Math.PI / 2 - s * (0.1 - a.browIn * 0.42); });
     const op = a.open; f.smile.scale.set(1, op > 0.12 ? 0.02 : Math.abs(a.smile) * 0.75 + 0.08, 1); f.smile.rotation.z = a.smile >= 0 ? Math.PI * 1.1 : Math.PI * 0.1; f.smile.position.y = 1.51 - 1.45 + (a.smile >= 0 ? 0.008 * a.smile : -0.018); f.smile.visible = op <= 0.12;
     f.mouth.visible = op > 0.12; f.mouth.scale.set(0.014 + Math.max(0, a.smile) * 0.007, 0.004 + op * 0.017, 0.0085);
-    for (const k in model.held) model.held[k].visible = h.carry === k && h.anim !== 'sleep';
+    for (const k in model.held) { const o = model.held[k], use = h.carry === k && h.anim !== 'sleep'; if (use && !o.parent) model.m.bones[H.hR].add(o); else if (!use && o.parent) o.removeFromParent(); }
     model.held.mop.rotation.set(h.anim === 'clean' ? 0.95 : 0.55, 0, h.anim === 'clean' ? 0.25 : 0.05); model.held.phone.rotation.set(2.5, 0, 0);
     model.quilt.visible = h.anim === 'sleep' && h.seatK > 0.95;
     const want = h.carry === 'prop' ? h.carryProp : null; if (want !== carried.current.type) { carried.current.g?.removeFromParent(); carried.current = { type: want, g: null }; if (want) { const b = new FurnitureBuilder(); PROPS[want].draw(b); const q = meshGroup(b); q.position.set(0, -0.12, 0.05); model.m.bones[H.hR].add(q); carried.current.g = q; } }

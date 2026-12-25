@@ -20,7 +20,7 @@ export const DAILY: Mission[] = [
 ];
 export const WEEKLY: Mission[] = [
   { id: 'wHide', title: 'Win five hide-and-seek games', goal: 5, value: c('hideWins'), exp: 50 },
-  { id: 'wSpots', title: 'Discover ten hiding places', goal: 10, value: (p) => size(p, 'hideSpots'), exp: 50 },
+  { id: 'wSpots', title: 'Hide in ten different places', goal: 10, value: (p) => size(p, 'weekSpots'), exp: 50 },
   { id: 'wAch', title: 'Unlock three achievements', goal: 3, value: c('achievements'), exp: 50 },
   { id: 'wActs', title: 'Complete ten cat activities', goal: 10, value: c('activities'), exp: 50 },
   { id: 'wRooms', title: 'Visit every kind of room', goal: 11, value: (p) => size(p, 'weekRooms'), exp: 50 },
@@ -34,7 +34,7 @@ const sample = (list: Mission[], n: number, not: string[] = []): Mission[] => li
 export function refreshMissions(p: Progress, day: number): boolean {
   let changed = false; const week = Math.floor((day - 1) / 7) + 1;
   if (p.missionDay !== day || !p.daily.length) { p.daily = sample(DAILY, 3, p.daily.map((m) => m.id)).map((m) => start(p, m)); p.missionDay = day; changed = true; }
-  if (p.missionWeek !== week || !p.weekly.length) { p.sets.weekRooms = []; p.weekly = sample(WEEKLY, 2, p.weekly.map((m) => m.id)).map((m) => start(p, m)); p.missionWeek = week; changed = true; }
+  if (p.missionWeek !== week || !p.weekly.length) { p.sets.weekRooms = []; p.sets.weekSpots = []; p.weekly = sample(WEEKLY, 2, p.weekly.map((m) => m.id)).map((m) => start(p, m)); p.missionWeek = week; changed = true; }
   return changed;
 }
 /** Swap a mission you do not fancy. Always free. */

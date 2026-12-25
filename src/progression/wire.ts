@@ -69,7 +69,7 @@ export function wireProgress(w: World): void {
     if (!mine(e)) return; const p = w.progress; bump(p, `visit.${e.room}`); collect(p, 'weekRooms', e.room); if (w.isNight) collect(p, 'nightRooms', e.room);
     if (collect(p, 'rooms', e.room)) gain(EXP.room, 'New room discovered'); check();
   });
-  bus.on('hid', (e) => { if (!mine(e)) return; const p = w.progress; bump(p, 'hide'); act('hide'); const fresh = collect(p, 'hideSpots', e.spot); if (e.type === 'box') collect(p, 'boxes', e.spot); gain(fresh ? EXP.hide : 5, fresh ? 'New hiding place' : 'Hidden', fresh ? undefined : 'hide'); check(); });
+  bus.on('hid', (e) => { if (!mine(e)) return; const p = w.progress; bump(p, 'hide'); act('hide'); const fresh = collect(p, 'hideSpots', e.spot); collect(p, 'weekSpots', e.spot); if (e.type === 'box') collect(p, 'boxes', e.spot); gain(fresh ? EXP.hide : 5, fresh ? 'New hiding place' : 'Hidden', fresh ? undefined : 'hide'); check(); });
   bus.on('hideWon', () => { bump(w.progress, 'hideWins'); act('hideWin'); gain(EXP.hideWin, 'Won hide and seek'); check(); });
   bus.on('hideLost', () => { bump(w.progress, 'hideLosses'); gain(5, 'Good try', 'hideLost'); check(); });
   bus.on('interactedHuman', (e) => { if (!mine(e)) return; const p = w.progress; bump(p, `human.${e.human}`); collect(p, 'humans', e.human); act('human'); gain(EXP.human, 'Human contact', `human.${e.human}`); check(); });

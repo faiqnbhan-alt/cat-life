@@ -35,9 +35,16 @@ export function buildSurface(prims: Prim[], o: SurfaceOptions): THREE.BufferGeom
   for (const p of solid) for (const [q, r] of p.r ? [[p.a, Math.max(...p.r)] as const] : [[p.a, p.ra ?? 0] as const, [p.b ?? p.a, p.rb ?? p.ra ?? 0] as const]) for (let i = 0; i < 3; i++) { lo[i] = Math.min(lo[i], q[i] - r); hi[i] = Math.max(hi[i], q[i] + r); }
   const c = o.cell, pad = c * 2.5, nx = Math.ceil((hi[0] - lo[0] + pad * 2) / c) + 1, ny = Math.ceil((hi[1] - lo[1] + pad * 2) / c) + 1, nz = Math.ceil((hi[2] - lo[2] + pad * 2) / c) + 1;
   const ox = lo[0] - pad, oy = lo[1] - pad, oz = lo[2] - pad;
-  const field = (x: number, y: number, z: number): number => { let d = 1e9; for (const p of solid) d = smin(d, primDist(p, x, y, z), o.blend); for (const p of cuts) d = -smin(-d, primDist(p, x, y, z), o.blend * 0.6); return d; };
-  const v = new Float32Array(nx * ny * nz); let k = 0;
-  for (let j = 0; j < nz; j++) for (let i = 0; i < ny; i++) for (let h = 0; h < nx; h++) v[k++] = field(ox + h * c, oy + i * c, oz + j * c);
+  // Each shape sits inside a sphere. If even that sphere is too far to blend, the shape can be skipped.
+  const orb = (p: Prim): [number, number, number, number] => { if (p.r) return [...p.a, Math.max(...p.r)]; const b = p.b ?? p.a, l = len(b[0] - p.a[0], b[1] - p.a[1], b[2] - p.a[2]); return [(p.a[0] + b[0]) / 2, (p.a[1] + b[1]) / 2, (p.a[2] + b[2]) / 2, l / 2 + Math.max(p.ra ?? 0, p.rb ?? p.ra ?? 0)]; };
+  const so = solid.map(orb), k1 = o.blend;
+  const field = (x: number, y: number, z: number): number => { let d = 1e9; for (let i = 0; i < solid.length; i++) { const q = so[i], ex = x - q[0], ey = y - q[1], ez = z - q[2], far = Math.sqrt(ex * ex + ey * ey + ez * ez) - q[3]; if (far > d + k1 && !solid[i].flat) continue; d = smin(d, primDist(solid[i], x, y, z), k1); } for (const p of cuts) d = -smin(-d, primDist(p, x, y, z), k1 * 0.6); return d; };
+  const v = new Float32Array(nx * ny * nz), B = 4, reach = c * B * 1.9;
+  // Test one point per block first. Blocks far from the surface keep that single value.
+  for (let j = 0; j < nz; j += B) for (let i = 0; i < ny; i += B) for (let h = 0; h < nx; h += B) {
+    const m = (B - 1) / 2, near = field(ox + (h + m) * c, oy + (i + m) * c, oz + (j + m) * c), skip = Math.abs(near) > reach;
+    for (let jj = j; jj < Math.min(nz, j + B); jj++) for (let ii = i; ii < Math.min(ny, i + B); ii++) for (let hh = h; hh < Math.min(nx, h + B); hh++) v[hh + nx * (ii + ny * jj)] = skip ? near : field(ox + hh * c, oy + ii * c, oz + jj * c);
+  }
   const at = (x: number, y: number, z: number): number => x + nx * (y + ny * z), id = new Int32Array(nx * ny * nz).fill(-1), pos: number[] = [], idx: number[] = [];
   const E = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]], cv = new Float32Array(8);
   for (let z = 0; z < nz - 1; z++) for (let y = 0; y < ny - 1; y++) for (let x = 0; x < nx - 1; x++) {
