@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { World } from '../game/world';
 import { HUMAN_IDS } from '../game/types';
 import { NORTH, ROOMS, WALLS, WALL_H, WALL_T, roomAt, type Opening, type WallLine } from './layout';
+import { without } from './foliage';
 import { RELIEF, relief } from './relief';
 import { FLOORS, floorTexture, scratchTexture, wallTexture } from './textures';
 import { mergeByMaterial } from './partGeometry';
@@ -95,9 +96,9 @@ function Television({ world }: { world: World }) {
   return <group position={[-6.4, 1.0, -0.68]}><mesh position={[0, 0, -0.022]}><planeGeometry args={[1.31, 0.75]} /><meshBasicMaterial ref={mat} map={tex} toneMapped={false} /></mesh><pointLight ref={light} position={[0, 0, 0.6]} color="#a9d9ff" distance={5} decay={2} /></group>;
 }
 
-export function HouseView({ world, reflections, lamps, detail }: { world: World; reflections: boolean; lamps: boolean; detail: boolean }) {
+export function HouseView({ world, reflections, lamps, detail, garden }: { world: World; reflections: boolean; lamps: boolean; detail: boolean; garden: number }) {
   const walls = useMemo(wallGeometry, []), trim = useMemo(() => mergeByMaterial([{ parts: trims().parts }, { parts: gaps().parts }]), []), glass = useMemo(glassPanes, []);
-  const furniture = useMemo(() => mergeByMaterial(world.house.parts), [world]);
+  const furniture = useMemo(() => mergeByMaterial(garden ? without(world.house.parts, ['foliage', 'bloom', 'pond']) : world.house.parts), [world, garden]);
   const floors = useMemo(() => ROOMS.filter((r) => r.floor !== 'grass').map((r) => { const f = FLOORS[r.floor], g = new THREE.PlaneGeometry(r.x1 - r.x0, r.z1 - r.z0); g.rotateX(-Math.PI / 2); g.translate((r.x0 + r.x1) / 2, r.id === 'balcony' ? 0.001 : 0, (r.z0 + r.z1) / 2); const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / f.size, p.getZ(i) / f.size); return { r, g, rough: f.rough }; }), []);
   const lampRefs = useRef<THREE.PointLight[]>([]);
   useEffect(() => { for (const m of Object.values(materials())) m.envMapIntensity = reflections ? 1 : 0.45; }, [reflections]);

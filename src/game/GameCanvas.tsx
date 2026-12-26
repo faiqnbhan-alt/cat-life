@@ -84,7 +84,7 @@ export function GameCanvas() {
         <Loop /><CameraRig />
         <Suspense fallback={null}>
           <Daylight world={world} shadows={Q.shadows} shadowSize={Q.shadowSize} every={Q.shadowEvery} soft={Q.soft} rich={Q.sky} />
-          {n > 0 && <HouseView world={world} reflections={Q.reflections} lamps={Q.lampShadows} detail={Q.detail} />}{n > 1 && <Outdoors world={world} grass={Q.grass} />}{n > 1 && Q.shafts > 0 && <SunShafts world={world} steps={Q.shafts} motes={Q.motes} />}{n > 2 && <><LivingDetails world={world} /><PawTrail world={world} /><ContactShadows world={world} /></>}
+          {n > 0 && <HouseView world={world} reflections={Q.reflections} lamps={Q.lampShadows} detail={Q.detail} garden={Q.garden} />}{n > 1 && <Outdoors world={world} grass={Q.grass} level={Q.garden} />}{n > 1 && Q.shafts > 0 && <SunShafts world={world} steps={Q.shafts} motes={Q.motes} />}{n > 2 && <><LivingDetails world={world} /><PawTrail world={world} /><ContactShadows world={world} /></>}
           {n > 2 && <PauseGate propIds={propIds} far={Q.far} rate={Q.physics} />}
           {n > 3 && CAT_IDS.map((id) => <CatView key={id} world={world} id={id} coat={looks.coats[id] ?? CATS[id].coat} shells={Q.furShells} thin={Q.detail} worn={looks.worn[id] ?? {}} shadows={Q.shadows} />)}
           {n > 4 && HUMAN_IDS.map((id) => <HumanView key={id} world={world} id={id} look={looks.looks[id] ?? HUMANS[id].look} shadows={Q.shadows} />)}

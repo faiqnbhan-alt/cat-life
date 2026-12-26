@@ -338,20 +338,20 @@ export const FURNITURE: Record<string, Def> = {
     const w = o.w ?? 1.1;
     b.sbox(w, 0.32, 0.3, 0, 0.16, 0, 'wood', '#c9744a').box(w - 0.06, 0.02, 0.24, 0, 0.325, 0, 'paper', '#4a3626');
     const c = ['#e8436a', '#ffb930', '#f3f1ff', '#b98ae0'];
-    for (let i = 0; i < Math.round(w * 9); i++) { const x = -w / 2 + 0.09 + (i / (w * 9)) * (w - 0.1), z = Math.sin(i * 5.1) * 0.08, h = 0.12 + ((i * 7) % 5) * 0.025; b.ball(0.05, 0.03, 0.05, x, 0.35, z, 'leaf', '#4f9a58', { seg: 6 }).cyl(0.004, 0.004, h, x, 0.33 + h / 2, z, 'leaf', '#3a7f4e', { seg: 4 }).ball(0.03, 0.022, 0.03, x, 0.34 + h, z, 'fabric', c[i % 4], { seg: 8 }); }
+    for (let i = 0; i < Math.round(w * 9); i++) { const x = -w / 2 + 0.09 + (i / (w * 9)) * (w - 0.1), z = Math.sin(i * 5.1) * 0.08, h = 0.12 + ((i * 7) % 5) * 0.025; b.ball(0.05, 0.03, 0.05, x, 0.35, z, 'leaf', '#4f9a58', { seg: 6, tag: 'foliage' }).cyl(0.004, 0.004, h, x, 0.33 + h / 2, z, 'leaf', '#3a7f4e', { seg: 4 }).ball(0.03, 0.022, 0.03, x, 0.34 + h, z, 'fabric', c[i % 4], { seg: 8, tag: 'bloom' }); }
   },
   tree(b, o) {
     const h = o.h ?? 3.2;
     b.cyl(0.13, 0.2, h * 0.6, 0, h * 0.3, 0, 'wood', '#7a5a3e', { seg: 12 }).solid(0.34, h * 0.6, 0.34, 0, 0, 0, { cam: false });
-    b.ball(1.1, 0.8, 1.1, 0, h * 0.78, 0, 'leaf', '#5fa653').ball(0.8, 0.6, 0.8, 0.7, h * 0.66, 0.3, 'leaf', '#4f9a58').ball(0.75, 0.6, 0.8, -0.6, h * 0.7, -0.35, 'leaf', '#6fb35c').ball(0.7, 0.5, 0.7, 0.1, h * 0.98, -0.1, 'leaf', '#77ba62');
+    b.ball(1.1, 0.8, 1.1, 0, h * 0.78, 0, 'leaf', '#5fa653', { tag: 'foliage' }).ball(0.8, 0.6, 0.8, 0.7, h * 0.66, 0.3, 'leaf', '#4f9a58', { tag: 'foliage' }).ball(0.75, 0.6, 0.8, -0.6, h * 0.7, -0.35, 'leaf', '#6fb35c', { tag: 'foliage' }).ball(0.7, 0.5, 0.7, 0.1, h * 0.98, -0.1, 'leaf', '#77ba62', { tag: 'foliage' });
     for (let i = 0; i < 9; i++) b.ball(0.06, 0.07, 0.06, Math.sin(i * 2.4) * 0.95, h * 0.62 + (i % 3) * 0.24, Math.cos(i * 2.4) * 0.95, 'plastic', '#ffb930', { seg: 8 });
     b.spot({ kind: 'scratch', x: 0, y: 0, z: 0.34, yaw: Math.PI, label: 'tree', scratchType: 'tree' });
     b.spot({ kind: 'sleep', x: 0.65, y: 0.01, z: 0.5, yaw: 0.8, label: 'Shade of the mango tree', comfort: 0.65 });
   },
   bush(b, o) {
     const s = o.w ?? 1;
-    b.ball(0.55 * s, 0.45, 0.45, 0, 0.36, 0, 'leaf', '#4a8f52').ball(0.4, 0.36, 0.36, 0.42 * s, 0.3, 0.1, 'leaf', '#5fa653').ball(0.4, 0.34, 0.36, -0.42 * s, 0.28, 0.06, 'leaf', '#3f8449');
-    for (let i = 0; i < 10; i++) b.ball(0.045, 0.045, 0.045, Math.sin(i * 1.9) * 0.55 * s, 0.35 + (i % 4) * 0.1, 0.32 + Math.cos(i * 1.3) * 0.08, 'fabric', o.accent ?? '#e8436a', { seg: 7 });
+    b.ball(0.55 * s, 0.45, 0.45, 0, 0.36, 0, 'leaf', '#4a8f52', { tag: 'foliage' }).ball(0.4, 0.36, 0.36, 0.42 * s, 0.3, 0.1, 'leaf', '#5fa653', { tag: 'foliage' }).ball(0.4, 0.34, 0.36, -0.42 * s, 0.28, 0.06, 'leaf', '#3f8449', { tag: 'foliage' });
+    for (let i = 0; i < 10; i++) b.ball(0.045, 0.045, 0.045, Math.sin(i * 1.9) * 0.55 * s, 0.35 + (i % 4) * 0.1, 0.32 + Math.cos(i * 1.3) * 0.08, 'fabric', o.accent ?? '#e8436a', { seg: 7, tag: 'bloom' });
     b.solid(0.9 * s, 0.7, 0.3, 0, 0, 0.12, { cam: false });
     b.spot({ kind: 'hide', x: 0, y: 0, z: -0.32, yaw: Math.PI / 2, label: 'Behind the hibiscus', hideType: 'behindFurniture' });
   },
@@ -364,9 +364,9 @@ export const FURNITURE: Record<string, Def> = {
     b.spot({ kind: 'humanSit', x: 0.3, y: 0.47, z: 0.05, yaw: 0, label: 'garden bench', use: 'relax' }).spot({ kind: 'sleep', x: -0.35, y: 0.465, z: 0, yaw: 0.6, label: 'Garden bench', comfort: 0.6 });
   },
   pond(b) {
-    b.cyl(1.0, 1.0, 0.012, 0, 0.02, 0, 'water', '#4fa9b8', { seg: 40 });
-    for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; b.ball(0.19, 0.11, 0.16, Math.cos(a) * 1.05, 0.05, Math.sin(a) * 1.05, 'ceramic', i % 3 ? '#a9a49b' : '#8c8880', { ry: a, seg: 8 }); }
-    for (const [x, z] of [[0.4, 0.3], [-0.5, 0.1], [0.1, -0.5]]) b.cyl(0.14, 0.14, 0.01, x, 0.032, z, 'leaf', '#4f9a58', { seg: 14 }).ball(0.04, 0.035, 0.04, x + 0.03, 0.055, z, 'fabric', '#f7b7ca', { seg: 8 });
+    b.cyl(1.0, 1.0, 0.012, 0, 0.02, 0, 'water', '#4fa9b8', { seg: 40, tag: 'pond' });
+    for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; b.ball(0.19, 0.11, 0.16, Math.cos(a) * 1.05, 0.05, Math.sin(a) * 1.05, 'paint', i % 3 ? '#b3ada2' : '#96918a', { ry: a, seg: 14 }); }
+    for (const [x, z] of [[0.4, 0.3], [-0.5, 0.1], [0.1, -0.5]]) b.cyl(0.14, 0.14, 0.01, x, 0.032, z, 'leaf', '#4f9a58', { seg: 14 }).ball(0.04, 0.035, 0.04, x + 0.03, 0.055, z, 'fabric', '#f7b7ca', { seg: 8, tag: 'bloom' });
     b.solid(1.4, 0.11, 1.4, 0, 0, 0, { cam: false, see: false });
     b.spot({ kind: 'water', x: 0, y: 0, z: 1.32, yaw: Math.PI, label: 'Fish pond' });
   },

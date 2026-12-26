@@ -10,6 +10,8 @@ export interface Part {
   pos: [number, number, number];
   rot: [number, number, number];
   round: number; seg: number;
+  /** Parts that better devices draw in a richer way: round leaves, small flowers and pond water. */
+  tag?: 'foliage' | 'bloom' | 'pond';
 }
 /** Axis-aligned solid: x0..x1, y0..y1, z0..z1. */
 export interface Box { x0: number; x1: number; y0: number; y1: number; z0: number; z1: number; f: string; cam: boolean; see: boolean }
@@ -19,7 +21,7 @@ export interface LocalSpot {
 }
 export interface PropSlot { type: string; x: number; y: number; z: number; yaw: number }
 
-interface PartOpts { round?: number; rx?: number; ry?: number; rz?: number; seg?: number }
+interface PartOpts { round?: number; rx?: number; ry?: number; rz?: number; seg?: number; tag?: Part['tag'] }
 
 export class FurnitureBuilder {
   parts: Part[] = [];
@@ -43,7 +45,7 @@ export class FurnitureBuilder {
   /** Hanging cloth in soft folds. y is the middle, `seg` the number of folds. */
   drape(w: number, h: number, deep: number, x: number, y: number, z: number, color: string, folds: number): this { return this.push('drape', [w, h, deep], x, y, z, 'cloth', color, { seg: folds }); }
   private push(shape: Part['shape'], size: [number, number, number], x: number, y: number, z: number, mat: Mat, color: string, o: PartOpts): this {
-    this.parts.push({ shape, mat, color, size, pos: [x, y, z], rot: [o.rx ?? 0, o.ry ?? 0, o.rz ?? 0], round: o.round ?? 0, seg: o.seg ?? 20 });
+    this.parts.push({ shape, mat, color, size, pos: [x, y, z], rot: [o.rx ?? 0, o.ry ?? 0, o.rz ?? 0], round: o.round ?? 0, seg: o.seg ?? 20, ...(o.tag ? { tag: o.tag } : {}) });
     return this;
   }
   /** Collision box. y is the bottom. */

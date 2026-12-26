@@ -30,6 +30,8 @@ export function seeThrough<T extends THREE.Material>(m: T, ghost: { value: numbe
   m.customProgramCacheKey = () => `see|${key}`;
   return m;
 }
+/** Runs something with every hole closed, such as drawing a reflection from another place. */
+export function seeThroughOff(fn: () => void): void { const r = radius.value; radius.value = 0; fn(); radius.value = r; }
 /** Called once a frame, after the camera has moved. `r` is 0 to switch the effect off. */
 export function aimSeeThrough(camera: THREE.Camera, x: number, y: number, z: number, r: number, m = 0.16): void {
   camera.updateMatrixWorld(); cat.value.set(x, y, z).applyMatrix4(camera.matrixWorldInverse); up.value.set(0, 1, 0).transformDirection(camera.matrixWorldInverse); radius.value = r; margin.value = m;
