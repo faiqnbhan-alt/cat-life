@@ -66,9 +66,13 @@ npm test
 npm run test:browser
 ```
 
-`npm test` checks the house, simulation, camera, collisions, tutorial, stories, saving and translations. `npm run test:browser` plays the real game in your installed Chrome with a keyboard, touch and an imitated controller. It needs `npm run dev` running first. Set `GAME_URL` to test another address, such as the production build.
+`npm test` checks the house, simulation, camera, collisions, tutorial, stories, saving and translations. `SEED=2 npm test` repeats them with other random numbers. `npm run test:browser` plays the real game in your installed Chrome with a keyboard, touch and an imitated controller. It needs `npm run dev` running first. Set `GAME_URL` to test another address, such as the production build.
 
 A test reads the source code and fails if any text on screen has no Malay translation. Add new ones to `src/i18n/ms.ts`.
+
+## Graphics
+
+Settings has four quality levels. [docs/GRAPHICS.md](docs/GRAPHICS.md) shows what each one adds and how fast it runs.
 
 ## Where things are
 

@@ -41,6 +41,17 @@ Phases 1 to 11 were built as one connected system and committed in larger steps,
 | Loading | About half the time | Measured, see below |
 | Small screens | Nothing covers anything on phones and in small windows | Browser test at five phone and tablet sizes |
 
+## Graphics upgrade: the cozy film look
+
+- [x] Light: golden hour, soft shadows, night glow, sunbeams with dust
+- [x] Materials: woven cloth with seams, wood gloss, sunk tile joints, folded curtains, light through thin things, softer fur
+- [x] Garden: curved grass that parts for cats, leafy trees and bushes, flowers, a pond with ripples, layered hills, morning mist
+- [x] Polish: colour for each time of day, soft background in photo mode, curtains that hang round a cat
+
+Pictures, settings and measurements are in [docs/GRAPHICS.md](docs/GRAPHICS.md). The frame rates further down are from the version before this one.
+
+After the upgrade: `npm test` 218 of 218, keyboard 41 of 41, touch 31 of 31, graphics 36 of 36. Tutorial, new features, photo mode, controller and Bahasa Melayu all passed.
+
 ## Test results
 
 - `npm test`: 214 of 214
@@ -83,6 +94,9 @@ A slow phone was imitated with a phone-sized screen, integrated graphics and the
 - Seekers spotted the cat, then wandered off
 - Fallen things never broke on slow devices, because the landing speed was read after the bounce
 - On phones the family story card was covered by other panels and by the buttons
+- The picture froze for up to half a second the first time a person came close to the camera
+- Graphics memory was not released after changing quality
+- Some unit tests failed now and then by bad luck. They now always use the same random numbers
 - Saves from the first version would have dropped 27 objects and left claw marks in the air, because furniture has moved
 
 ## UNTESTED
