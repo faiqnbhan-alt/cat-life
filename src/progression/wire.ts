@@ -46,6 +46,7 @@ export function wireProgress(w: World): void {
   const act = (kind: string): void => { bump(w.progress, 'activities'); collect(w.progress, 'activityKinds', kind); };
   const mine = (e: { player: boolean }): boolean => e.player;
 
+  bus.on('tutorialDone', () => { gain(30, 'Tutorial finished'); check(); });
   bus.on('ate', (e) => { if (!mine(e)) return; bump(w.progress, 'eat'); act('eat'); gain(EXP.eat, 'Good meal', 'eat'); check(); });
   bus.on('drank', (e) => { if (!mine(e)) return; bump(w.progress, 'drink'); act('drink'); gain(EXP.drink, 'Refreshing', 'drink'); check(); });
   bus.on('slept', (e) => { if (!mine(e)) return; bump(w.progress, 'sleep'); act('sleep'); collect(w.progress, 'sleepSpots', e.spot); if (e.room.startsWith('bedroom')) bump(w.progress, 'sleepBedroom'); gain(EXP.sleep, 'Cat nap', 'sleep'); check(); });

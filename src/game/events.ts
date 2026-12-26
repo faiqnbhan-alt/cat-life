@@ -44,6 +44,7 @@ export interface GameEvents {
   missionDone: { id: string; title: string };
   notice: { text: string; icon?: string };
   activity: { kind: string; player: boolean };
+  tutorialDone: Record<string, never>;
 }
 
 type Handler<T> = (e: T) => void;

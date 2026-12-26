@@ -14,7 +14,7 @@ export function pickSeeker(w: World): HumanId {
 export const hsActive = (w: World): boolean => w.hs.phase === 'count' || w.hs.phase === 'seek';
 
 export function startHideSeek(w: World, seeker?: HumanId, casual = false): void {
-  if (hsActive(w)) return;
+  if (hsActive(w)) { if (casual || !w.hs.casual) return; stopHideSeek(w); } // A proper round beats somebody idly looking.
   const id = seeker ?? pickSeeker(w), h = w.humans[id];
   Object.assign(w.hs, { phase: casual ? 'seek' : 'count', seeker: id, t: casual ? K.seekSeconds * 0.6 : K.countSeconds, total: casual ? K.seekSeconds * 0.6 : K.seekSeconds, checked: [], suspect: null, seen: 0, casual, checks: 0, hint: '' });
   if (h.carry === 'prop') finish(w, h, false);
@@ -46,13 +46,13 @@ function seekNext(w: World, h: Human): HumanTask {
   };
 }
 function found(w: World): void {
-  const h = w.humans[w.hs.seeker]; w.hs.phase = 'lost'; w.line(h, 'found', 'happy');
+  const h = w.humans[w.hs.seeker]; w.hs.phase = 'lost'; w.setCool(w.cat, 'missing', 150); w.line(h, 'found', 'happy');
   if (h.task) finish(w, h, false);
   assign(w, h, { kind: 'hs.end', state: 'React', anim: 'wave', pri: 50, dur: 3, look: () => w.cat.pos }, true);
   w.rel(w.cat, h.id, 2); w.bus.emit('hideLost', { cat: w.player, seeker: h.id });
 }
 function escaped(w: World): void {
-  const h = w.humans[w.hs.seeker]; w.hs.phase = 'won'; w.line(h, 'lost', 'shock');
+  const h = w.humans[w.hs.seeker]; w.hs.phase = 'won'; w.setCool(w.cat, 'missing', 150); w.line(h, 'lost', 'shock');
   if (h.task) finish(w, h, false);
   assign(w, h, { kind: 'hs.end', state: 'React', anim: 'despair', pri: 50, dur: 3 }, true);
   w.rel(w.cat, h.id, 3); w.bus.emit('hideWon', { cat: w.player, seeker: h.id });

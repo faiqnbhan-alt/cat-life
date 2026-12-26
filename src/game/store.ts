@@ -9,6 +9,7 @@ import { newProgress } from '../progression/progress';
 import { loadFrom, restore, saveTo, type SlotId } from '../save/save';
 import { stopHideSeek } from '../ai/hideSeek';
 import { createWorld, switchCat } from './sim';
+import { FINISHED, STEPS, Tutorial } from './tutorial';
 import type { CatId, GameScreen } from './types';
 
 /** The one world. Everything on screen is a view of it. */
@@ -51,8 +52,11 @@ b.on('hideWon', () => useGame.setState({ hsResult: 'won' })); b.on('hideLost', (
 /** Physics needs to know when objects were added. The first number changes on a full reload. */
 let epoch = 0;
 export function bumpProps(full = false): void { if (full) epoch++; useGame.setState({ propIds: `${epoch}|${world.props.size}` }); }
-export function newGame(cat: CatId): void { const keep = { coats: world.progress.coats, looks: world.progress.looks }; world.progress = { ...newProgress(), ...keep }; world.resetLife(); world.player = cat; begin(); void saveNow('auto'); }
-export async function loadGame(slot: SlotId): Promise<boolean> { useGame.setState({ busy: true }); try { const r = await loadFrom(slot); if (!r) { toast({ kind: 'notice', title: 'That save could not be read', icon: 'paw' }); return false; } restore(world, r.data); begin(); if (r.recovered) toast({ kind: 'notice', title: 'Recovered from the backup copy', text: 'The newest save was damaged', icon: 'check' }, 6); return true; } finally { useGame.setState({ busy: false }); } }
+/** Has somebody finished or skipped the tutorial in this browser? */
+export const taught = (): boolean => { try { return localStorage.getItem('cat-life.taught') === '1'; } catch { return false; } };
+const learned = (): void => { try { localStorage.setItem('cat-life.taught', '1'); } catch { /* private mode */ } };
+export function newGame(cat: CatId, teach = false): void { const keep = { coats: world.progress.coats, looks: world.progress.looks }; world.progress = { ...newProgress(), ...keep }; world.resetLife(); world.player = cat; world.progress.tutorial = FINISHED; if (teach) world.tutorial = new Tutorial(world, 0, learned); begin(); void saveNow('auto'); }
+export async function loadGame(slot: SlotId): Promise<boolean> { useGame.setState({ busy: true }); try { const r = await loadFrom(slot); if (!r) { toast({ kind: 'notice', title: 'That save could not be read', icon: 'paw' }); return false; } restore(world, r.data); const at = world.progress.tutorial; if (at > 0 && at < STEPS.length) world.tutorial = new Tutorial(world, at - 1, learned); begin(); if (r.recovered) toast({ kind: 'notice', title: 'Recovered from the backup copy', text: 'The newest save was damaged', icon: 'check' }, 6); return true; } finally { useGame.setState({ busy: false }); } }
 function begin(): void { world.controlled = true; bumpProps(true); useGame.setState((s) => ({ started: true, screen: 'playing', toasts: [], hsResult: null, prompts: [], version: s.version + 1 })); }
 export async function saveNow(slot: SlotId): Promise<void> { if (!world.controlled) return; try { await saveTo(slot, world); useGame.setState({ lastSave: Date.now() }); } catch (e) { console.warn('Save failed', e); toast({ kind: 'notice', title: 'Could not save. Storage may be full or blocked.', icon: 'paw' }); } }
 export async function quitToMenu(): Promise<void> { stopHideSeek(world); await saveNow('auto'); world.controlled = false; world.input.x = world.input.z = 0; useGame.setState({ started: false, screen: 'menu', toasts: [], hsResult: null }); }

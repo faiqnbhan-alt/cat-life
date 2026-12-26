@@ -5,6 +5,7 @@ import { CAT_IDS, HUMAN_IDS } from './game/types';
 import { bubbleEls } from './ui/bubbles';
 import { Hud } from './ui/Hud';
 import { Icon } from './ui/Icon';
+import { Help } from './ui/Help';
 import { Touch } from './ui/Touch';
 import { Credits, HideSeekResult, MainMenu, NewGame, PauseMenu, Saves, SettingsScreen } from './ui/Menus';
 import { Achievements, Characters, Collection, Inventory, Missions, Stats } from './ui/Panels';
@@ -18,6 +19,6 @@ export function App() {
   const screen = useGame((s) => s.screen), started = useGame((s) => s.started), toasts = useGame((s) => s.toasts), k = useGame((s) => s.settings.textScale), calm = useGame((s) => s.settings.reducedMotion);
   // Keep the keyboard on the game, not the browser's focus ring.
   useEffect(() => { if (screen === 'playing') (document.activeElement as HTMLElement | null)?.blur(); }, [screen]);
-  const panel = { menu: <MainMenu />, newgame: <NewGame />, paused: <PauseMenu />, saves: <Saves />, settings: <SettingsScreen />, credits: <Credits />, achievements: <Achievements />, collection: <Collection />, inventory: <Inventory />, stats: <Stats />, missions: <Missions />, characters: <Characters /> } as Record<string, React.ReactNode>;
+  const panel = { menu: <MainMenu />, newgame: <NewGame />, help: <Help />, paused: <PauseMenu />, saves: <Saves />, settings: <SettingsScreen />, credits: <Credits />, achievements: <Achievements />, collection: <Collection />, inventory: <Inventory />, stats: <Stats />, missions: <Missions />, characters: <Characters /> } as Record<string, React.ReactNode>;
   return <div className={`app ${calm ? 'calm' : ''} on-${screen}`} style={{ ['--k' as string]: k }}><GameCanvas /><Bubbles />{started && screen === 'playing' && <><Hud /><Touch /><HideSeekResult /></>}{screen === 'loading' ? <Loading /> : panel[screen]}<Toasts list={toasts} /></div>;
 }

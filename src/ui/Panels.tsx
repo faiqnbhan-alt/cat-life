@@ -15,7 +15,7 @@ import { CAT_IDS, HUMAN_IDS, NEED_IDS, type CatId, type HumanId } from '../game/
 import { Icon } from './Icon';
 import { Portrait } from './Portrait';
 import { coatOf } from './Hud';
-import { Sheet } from './Menus';
+import { Sheet } from './Sheet';
 
 const redraw = (): void => useGame.setState((s) => ({ version: s.version + 1 }));
 const Bar = ({ v, max = 100, label }: { v: number; max?: number; label: string }) => <span className="bar" role="meter" aria-label={label} aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={max}><i style={{ transform: `scaleX(${Math.min(1, v / max)})` }} /></span>;

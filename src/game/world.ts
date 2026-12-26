@@ -4,6 +4,8 @@ import { HUMANS } from '../config/humans';
 import { PROPS, propHalfHeight } from '../config/props';
 import { buildHouse, roomAt, COLLECTIBLES, type House } from '../environment/layout';
 import { makeDoors, type Door } from '../environment/doors';
+import type { Guide } from './guide';
+import type { Tutorial } from './tutorial';
 import { CollisionWorld } from '../physics/collision';
 import { NavGrid, type P2 } from '../ai/nav';
 import { EventBus } from './events';
@@ -102,6 +104,7 @@ export class World {
   chaos = 0; tvOn = false;
   hs: HideSeek = { phase: 'off', seeker: 'fahim', t: 0, total: 0, checked: [], suspect: null, seen: 0, casual: false, checks: 0, hint: '' };
   progress: Progress = newProgress();
+  /** The guided start, while it runs. */ tutorial: Tutorial | null = null; /** Paw prints on the floor. */ guide: Guide | null = null;
   nextEvent = 45; lastEvent = '';
   butterflies: V3[] = [{ x: -3, y: 0.7, z: 9 }, { x: 2, y: 0.8, z: 12 }, { x: 5, y: 0.6, z: 8 }];
   laser: { pos: P2; until: number } | null = null;
@@ -124,7 +127,7 @@ export class World {
 
   /** Puts everyone and everything back to a fresh morning. */
   resetLife(): void {
-    this.clock = 0; this.minutes = TIME.startHour * 60; this.chaos = 0; this.messes = []; this.damage = {}; this.scars = {}; this.nextEvent = 45; this.hs.phase = 'off'; this.laser = null; this.tvOn = false;
+    this.clock = 0; this.minutes = TIME.startHour * 60; this.chaos = 0; this.messes = []; this.damage = {}; this.scars = {}; this.nextEvent = 45; this.hs.phase = 'off'; this.laser = null; this.tutorial?.skip(); this.guide = null; this.tvOn = false;
     const cp: Record<CatId, [number, number]> = { bella: [-4.6, 1.9], tom: [-2.6, 2.4], simba: [-3.4, 3.4] };
     CAT_IDS.forEach((id, i) => {
       const [x, z] = cp[id];

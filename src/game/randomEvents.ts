@@ -45,6 +45,7 @@ export function fireEvent(w: World, id: string): boolean {
   w.lastEvent = id; e.run(w); w.addChaos(CHAOS.event * 0.4); w.bus.emit('funnyEvent', { id: e.id, title: e.title, text: e.text }); return true;
 }
 export function stepEvents(w: World): void {
+  if (w.tutorial) return;
   juwanMoments(w);
   if (w.clock < w.nextEvent || hsActive(w)) return;
   w.nextEvent = w.clock + rand(...EVENTS.every) * (w.chaos > CHAOS.wildAt ? 0.65 : 1);

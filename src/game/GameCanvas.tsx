@@ -9,6 +9,7 @@ import { HUMANS } from '../config/humans';
 import { CatView } from '../cats/CatView';
 import { HumanView } from '../humans/HumanView';
 import { Daylight, Outdoors } from '../environment/Outdoors';
+import { PawTrail } from '../environment/PawTrail';
 import { HouseView } from '../environment/HouseView';
 import { LivingDetails } from '../environment/LivingDetails';
 import { setAnisotropy } from '../environment/textures';
@@ -52,7 +53,7 @@ export function GameCanvas() {
         <Loop /><CameraRig />
         <Suspense fallback={null}>
           <Daylight world={world} shadows={Q.shadows} shadowSize={Q.shadowSize} />
-          <HouseView world={world} reflections={Q.reflections} lamps={Q.lampShadows} /><Outdoors world={world} grass={Q.grass} /><LivingDetails world={world} />
+          <HouseView world={world} reflections={Q.reflections} lamps={Q.lampShadows} /><Outdoors world={world} grass={Q.grass} /><LivingDetails world={world} /><PawTrail world={world} />
           <PauseGate propIds={propIds} far={Q.far} rate={Q.physics} />
           {CAT_IDS.map((id) => <CatView key={id} world={world} id={id} coat={looks.coats[id] ?? CATS[id].coat} shells={Q.furShells} worn={looks.worn[id] ?? {}} />)}
           {HUMAN_IDS.map((id) => <HumanView key={id} world={world} id={id} look={looks.looks[id] ?? HUMANS[id].look} />)}

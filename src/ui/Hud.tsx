@@ -10,6 +10,7 @@ import { changeCat, useGame, world } from '../game/store';
 import { CAT_IDS, NEED_IDS, type CatId, type NeedId } from '../game/types';
 import { Icon } from './Icon';
 import { Portrait } from './Portrait';
+import { TutorialCard, met } from './Tutorial';
 
 const NEED_ICON: Record<NeedId, string> = { hunger: 'fish', thirst: 'drop', energy: 'zzz', hygiene: 'comb', toilet: 'litter', happiness: 'smile', affection: 'heart' };
 export const coatOf = (id: CatId) => world.progress.coats[id] ?? CATS[id].coat;
@@ -56,11 +57,11 @@ export function Hud() {
   return (
     <div className="hud">
       <header className="hud-top"><div className="when"><b>{clock(world.minutes)}</b><span>Day {world.day}, {world.daypart.toLowerCase()}</span><span className="where">{ROOM_BY_ID[c.room].name}</span></div>{settings.fps && <div className="fps">{fps} FPS</div>}</header>
-      <aside className="hud-right"><ChaosMeter /><Missions /></aside>
+      <aside className="hud-right">{met('chaos') && <ChaosMeter />}{met('goals') && <Missions />}</aside><TutorialCard />
       <HideSeekBar />
       <footer className="hud-cat"><div className="face"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" className="ring-bg" /><circle cx="50" cy="50" r="46" className="ring" pathLength={100} strokeDasharray={`${k * 100} 100`} /></svg><Portrait id={c.id} coat={coatOf(c.id)} size={78} sleepy={c.state === 'Sleep'} /><span className="lvl" title={`${p.exp} of ${need} EXP`}>{p.level}</span></div>
-        <div className="about"><div className="name"><b>{CATS[c.id].name}</b><span className="exp">Level {p.level}, {p.exp}/{need} EXP</span></div><Needs /></div>{expPop && <div key={expPop.n} className="exp-pop">+{expPop.amount} EXP <span>{expPop.reason}</span></div>}</footer>
-      <CatSwitch /><Prompt />
+        <div className="about"><div className="name"><b>{CATS[c.id].name}</b><span className="exp">Level {p.level}, {p.exp}/{need} EXP</span></div>{met('needs') && <Needs />}</div>{expPop && <div key={expPop.n} className="exp-pop">+{expPop.amount} EXP <span>{expPop.reason}</span></div>}</footer>
+      {met('goals') && <CatSwitch />}{met('prompts') && <Prompt />}
     </div>
   );
 }

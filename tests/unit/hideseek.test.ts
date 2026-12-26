@@ -15,3 +15,9 @@ it('hide and seek is winnable but not free', () => {
   }
   console.log(`won ${won} of ${N}, ${(checks / N).toFixed(1)} checks a game`, JSON.stringify(by)); expect(won / N).toBeGreaterThan(0.4); expect(won / N).toBeLessThan(0.92);
 });
+
+it('leaves a hidden cat in peace after a round, and lets a real game replace a casual search', () => {
+  const w = createWorld(); w.controlled = true; w.nextEvent = 1e9; const c = w.cat, s = w.spotById['boxLiving2:hide0']; c.pos = { ...s.pos }; setAction(w, c, hide(w, c, s, 9999)); run(w, 2);
+  startHideSeek(w, 'dhilah'); w.hs.t = 0.1; run(w, 0.5); w.hs.t = 0.1; run(w, 0.5); expect(w.hs.phase).toBe('won'); w.hs.phase = 'off'; run(w, 20); expect(w.hs.phase).toBe('off');
+  startHideSeek(w, 'fahim', true); expect(w.hs.casual).toBe(true); startHideSeek(w, 'dhilah'); expect(w.hs.casual).toBe(false); expect(w.hs.phase).toBe('count');
+});

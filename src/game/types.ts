@@ -71,4 +71,4 @@ export interface Mess {
 
 export type GameScreen =
   | 'loading' | 'menu' | 'playing' | 'paused' | 'characters' | 'achievements' | 'collection'
-  | 'settings' | 'credits' | 'inventory' | 'stats' | 'missions' | 'saves' | 'newgame';
+  | 'settings' | 'credits' | 'inventory' | 'stats' | 'missions' | 'saves' | 'newgame' | 'help';

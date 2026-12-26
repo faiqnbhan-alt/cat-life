@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "test:browser": "node tests/browser/run.mjs"
+    "test:browser": "node tests/browser/all.mjs"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",

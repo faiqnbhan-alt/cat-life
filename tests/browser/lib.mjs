@@ -8,7 +8,8 @@ export async function open({ width = 1440, height = 810, mobile = false, quality
   const ctx = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: 1, hasTouch: mobile, isMobile: mobile });
   const page = await ctx.newPage(), errors = [];
   page.on('console', (m) => { if (m.type() === 'error' || m.type() === 'warning') errors.push(`${m.type()}: ${m.text().slice(0, 400)}`); }); page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}\n${(e.stack ?? '').slice(0, 600)}`));
-  const s = { ...(quality ? { quality } : {}), ...settings }; if (Object.keys(s).length) await page.addInitScript((v) => { if (!localStorage.getItem('cat-life.settings')) localStorage.setItem('cat-life.settings', JSON.stringify(v)); }, s);
+  const s = { ...(quality ? { quality } : {}), ...settings }; await page.addInitScript(() => localStorage.setItem('cat-life.taught', '1'));
+  if (Object.keys(s).length) await page.addInitScript((v) => { if (!localStorage.getItem('cat-life.settings')) localStorage.setItem('cat-life.settings', JSON.stringify(v)); }, s);
   const t0 = Date.now(); await page.goto(URL_); await page.waitForFunction(() => window.__cat?.useGame.getState().ready, null, { timeout: 90000 });
   return { browser, ctx, page, errors, loadMs: Date.now() - t0, shot: (n) => page.screenshot({ path: `test-output/${n}.png` }), ev: (f, a) => page.evaluate(f, a) };
 }

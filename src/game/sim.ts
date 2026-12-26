@@ -13,6 +13,7 @@ import { wireProgress } from '../progression/wire';
 import { refreshMissions } from '../missions/missions';
 import { accident, setAction } from '../interactions/catActions';
 import { stepEvents } from './randomEvents';
+import { stepGuide } from './guide';
 import { stepPlayer } from './player';
 import { clamp, dist2, rand, World, type Cat, type PropState } from './world';
 import { CAT_IDS, HUMAN_IDS, NEED_IDS, type CatId, type V3 } from './types';
@@ -42,7 +43,7 @@ export function step(w: World, dt: number): void {
   separateCats(w); for (const id of CAT_IDS) stepBack(w, w.cats[id], dt);
   for (const id of CAT_IDS) { const c = w.cats[id], t = c.arcs.length ? 0 : tailBlocked(w.col, c.pos, poseOf(c)); c.tuck += (t - c.tuck) * Math.min(1, dt * 9); }
   props(w); messes(w, dt); chaos(w, dt); flutter(w, dt); laser(w);
-  stepHideSeek(w, dt); stepEvents(w);
+  w.tutorial?.tick(dt); stepGuide(w); stepHideSeek(w, dt); stepEvents(w);
   if (w.controlled) for (const k of COLLECTIBLES) if (Math.abs(k.x - w.cat.pos.x) < 0.45 && Math.abs(k.z - w.cat.pos.z) < 0.45 && Math.abs(k.y - w.cat.pos.y) < 0.4 && !(w.progress.sets.collectibles ?? []).includes(k.id)) w.bus.emit('collectible', { id: k.id, cat: w.player });
 }
 function needs(w: World, c: Cat, dt: number): void {

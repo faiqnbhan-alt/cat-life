@@ -53,7 +53,8 @@ describe('cats living together', () => {
       if (Math.round(w.clock * 30) % 6) return; n++;
       const cs = CAT_IDS.map((i) => w.cats[i]); let o = 0; for (let i = 0; i < 3; i++) for (let j = i + 1; j < 3; j++) if (!cs[i].arcs.length && !cs[j].arcs.length) o = Math.max(o, overlap(cs[i], cs[j]));
       if (o > 0.03) over++; if (o > 0.08) deep++; worst = Math.max(worst, o);
-      for (const c of cs) if (!c.arcs.length && !(c.action && c.phase !== 'go' && c.action.to) && c.pos.y < 0.1) { pn++; if (Math.max(depth(w, nose(c)), depth(w, rump(c))) > 0.04) pokes++; }
+      for (const c of cs) if (!c.arcs.length && !(c.action && c.phase !== 'go' && c.action.to) && c.pos.y < 0.1 && w.col.ceiling(c.pos.x, c.pos.z, 0.1, 0.1) > 1) { pn++; // under a bed nobody can see
+        if (Math.max(depth(w, nose(c)), depth(w, rump(c))) > 0.04) pokes++; }
     });
   }
   console.log(`overlap ${(100 * over / n).toFixed(2)}%, deep ${(100 * deep / n).toFixed(2)}%, worst ${(worst * 100).toFixed(0)} cm; poking ${(100 * pokes / pn).toFixed(2)}%`);

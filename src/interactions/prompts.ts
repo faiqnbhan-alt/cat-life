@@ -1,4 +1,5 @@
 import { CATS } from '../config/cats';
+import { HEAD, partAt, poseOf } from '../physics/body';
 import { HUMANS } from '../config/humans';
 import { PROPS } from '../config/props';
 import * as A from './catActions';
@@ -11,9 +12,10 @@ const MESS: Record<MessType, string> = { poop: 'Bury the evidence', puddle: 'Paw
 /** Everything within reach of the player's cat, best first. */
 export function interactions(w: World): Interaction[] {
   const c = w.cat; if (c.action || c.arcs.length || !c.grounded) return [];
-  const out: { s: number; i: Interaction }[] = [];
+  const out: { s: number; i: Interaction }[] = [], nose = partAt(c.pos, poseOf(c), HEAD.at);
   const add = (x: number, z: number, y: number, reach: number, bias: number, i: Interaction): void => {
-    const d = Math.hypot(x - c.pos.x, z - c.pos.z), dy = Math.abs(y - c.pos.y); if (d > reach) return;
+    // Reach is measured from the nose or the middle, whichever is closer.
+    const d = Math.min(Math.hypot(x - c.pos.x, z - c.pos.z), Math.hypot(x - nose.x, z - nose.z) + 0.05), dy = Math.abs(y - c.pos.y); if (d > reach) return;
     let a = 0; if (d > 0.15) { a = angleTo(c.pos, { x, z }) - c.yaw; a = Math.abs(Math.atan2(Math.sin(a), Math.cos(a))); }
     if (a > 2.2 && d > 0.35) return;
     out.push({ s: d + a * 0.22 + dy * 0.35 - bias, i });

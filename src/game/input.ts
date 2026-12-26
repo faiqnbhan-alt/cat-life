@@ -21,7 +21,7 @@ let canvas: HTMLElement | null = null;
 let dragging = false;
 const playing = (): boolean => useGame.getState().screen === 'playing';
 export const isTouch = (): boolean => { const t = useGame.getState().settings.touch; return t === 'on' || (t === 'auto' && typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches); };
-export function lookBy(dx: number, dy: number, k = 1): void { const s = useGame.getState().settings; const by = -dx * 0.0032 * s.sensitivity * k; cam.yaw += by; steer.look(by); if (Math.abs(dx) + Math.abs(dy) > 0.5) { cam.idle = 0; cam.centre = 0; } cam.pitch = Math.max(-0.12, Math.min(1.15, cam.pitch + dy * 0.0026 * s.sensitivity * k * (s.invertY ? -1 : 1))); }
+export function lookBy(dx: number, dy: number, k = 1): void { const s = useGame.getState().settings; const by = -dx * 0.0032 * s.sensitivity * k; cam.yaw += by; steer.look(by); world.tutorial?.looked(by); if (Math.abs(dx) + Math.abs(dy) > 0.5) { cam.idle = 0; cam.centre = 0; } cam.pitch = Math.max(-0.12, Math.min(1.15, cam.pitch + dy * 0.0026 * s.sensitivity * k * (s.invertY ? -1 : 1))); }
 
 export const actions = {
   jump(): void { world.input.jump = true; },
@@ -33,12 +33,12 @@ export const actions = {
   groom(): void { const c = world.cat; if (!c.action && c.grounded) setAction(world, c, groom(world, c)); },
   naughty(): void { const c = world.cat; if (c.action || !c.grounded) return; if (c.needs.toilet > 55) { toast({ kind: 'notice', title: 'Nothing to do yet', text: 'Try again when the toilet bar is lower', icon: 'litter' }, 2.5); return; } setAction(world, c, accident(world, c)); },
   laser(): void { if (hasPerk(world.progress, 'laser')) callLaser(world); else toast({ kind: 'notice', title: 'The laser dot unlocks at level 6', icon: 'star' }, 2.5); },
-  seek(): void { if (hsActive(world)) return; startHideSeek(world); useGame.setState({ hsResult: null }); },
+  seek(): void { if (hsActive(world) && !world.hs.casual) return; startHideSeek(world); useGame.setState({ hsResult: null }); },
   switchCat(): void { changeCat(); cam.centre = 0.9; },
   centre(): void { cam.centre = 0.9; },
   pause(): void { useGame.getState().go('paused', 'playing'); },
 };
-const KEYMAP: Record<string, () => void> = { Space: actions.jump, KeyE: actions.interact, KeyQ: actions.cycle, KeyF: actions.meow, KeyC: actions.hide, Tab: actions.switchCat, KeyZ: actions.nap, KeyG: actions.groom, KeyT: actions.naughty, KeyL: actions.laser, KeyH: actions.seek, KeyR: actions.centre };
+const KEYMAP: Record<string, () => void> = { Space: actions.jump, KeyE: actions.interact, KeyQ: actions.cycle, KeyF: actions.meow, KeyC: actions.hide, Tab: actions.switchCat, KeyZ: actions.nap, KeyG: actions.groom, KeyT: actions.naughty, KeyL: actions.laser, KeyH: actions.seek, KeyR: actions.centre, KeyN: () => world.tutorial?.skip() };
 
 export function releaseAll(): void { keys.clear(); stick.x = stick.y = 0; stick.run = false; world.input.x = world.input.z = 0; world.input.run = false; world.input.jump = false; dragging = false; }
 export function lockPointer(): void { if (!canvas || isTouch()) return; try { const r = canvas.requestPointerLock() as unknown as Promise<void> | undefined; r?.catch?.(() => undefined); } catch { /* the drag fallback still works */ } }
