@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { CAT_IDS } from '../game/types';
 import type { World } from '../game/world';
+import { catSpots } from './catSpots';
 import { flowerGeometry, leafGeometry, leafMaterial, rng, sameBothSides, tagged, wind, type Puff } from './foliage';
 
 /** The living part of the garden above Low: grass, flowers, trees and bushes. */
@@ -12,7 +13,6 @@ const STONES = Array.from({ length: 6 }, (_, i) => ({ x: -3 + i * 0.85, z: 7.5 +
 const free = (x: number, z: number, gap = 0): boolean => x > LAWN.x0 && x < LAWN.x1 && z > LAWN.z0 && z < LAWN.z1 && Math.hypot(x - POND.x, z - POND.z) > 1.24 + gap && !(z < 7.22 && x > -5.15 && x < -1.65) && !(z < 7.0 && x > 5.9) && STONES.every((s) => Math.hypot(x - s.x, z - s.z) > s.r + 0.015 + gap);
 /** Slow patches across the lawn, thick and thin, warm and cool. */
 const patch = (x: number, z: number): number => 0.5 + 0.28 * Math.sin(x * 1.25 + Math.sin(z * 1.9) * 1.3) + 0.22 * Math.sin(z * 1.7 - x * 0.6 + 2);
-const cats = { value: CAT_IDS.map(() => new THREE.Vector3(0, -9, 0)) };
 
 function tuft(): THREE.BufferGeometry {
   const pos: number[] = [], nor: number[] = [], uv: number[] = [], ix: number[] = [], n = 6;
@@ -25,7 +25,7 @@ function tuft(): THREE.BufferGeometry {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(ix); return g;
 }
 const SWAY = /* glsl */`
-  uniform float uWind; uniform vec3 uCats[${CAT_IDS.length}];
+  uniform float uWind; uniform vec4 uCats[${CAT_IDS.length}];
   // A breeze that rolls across the lawn, and room made for a cat walking through.
   vec3 sway(vec3 root, float tip) {
     float gust = sin(uWind * 1.5 + root.x * 0.9 + root.z * 0.6) + 0.45 * sin(uWind * 3.3 + root.x * 2.6 - root.z * 1.4); vec3 o = vec3(0.8, 0.0, 0.55) * gust * 0.011 * tip * tip;
@@ -37,7 +37,7 @@ const LOCAL = 'transformed += (transpose(mat3(instanceMatrix)) * off) / dot(inst
 function grassMaterial(perTile: number): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.85, side: THREE.DoubleSide, envMapIntensity: 0.4 });
   m.onBeforeCompile = (s) => {
-    s.uniforms.uWind = wind; s.uniforms.uCats = cats;
+    s.uniforms.uWind = wind; s.uniforms.uCats = catSpots;
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${SWAY}\nvarying vec3 vBlade;`).replace('#include <begin_vertex>', `#include <begin_vertex>
       { vec3 root = instanceMatrix[3].xyz; float far = distance(root, cameraPosition), rank = float(gl_InstanceID) / ${perTile.toFixed(1)};
         // Later blades of each tile are the first to go, and they shrink away instead of popping.
@@ -45,7 +45,7 @@ function grassMaterial(perTile: number): THREE.MeshStandardMaterial {
         vec3 off = sway(root, uv.y); ${LOCAL}
         float n = fract(sin(dot(root.xz, vec2(12.99, 78.23))) * 43758.5), p = 0.5 + 0.28 * sin(root.x * 1.25 + sin(root.z * 1.9) * 1.3) + 0.22 * sin(root.z * 1.7 - root.x * 0.6 + 2.0);
         vec3 low = mix(vec3(0.085, 0.21, 0.045), vec3(0.13, 0.25, 0.05), p), high = mix(vec3(0.3, 0.52, 0.12), vec3(0.47, 0.58, 0.16), p * 0.7 + n * 0.3); vBlade = mix(low, high, uv.y) * (0.84 + 0.32 * n); }`);
-    s.fragmentShader = sameBothSides(s.fragmentShader).replace('#include <common>', '#include <common>\nvarying vec3 vBlade;').replace('#include <color_fragment>', 'diffuseColor.rgb = vBlade;');
+    s.fragmentShader = sameBothSides(s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBlade;').replace('#include <color_fragment>', 'diffuseColor.rgb = clamp(vBlade, 0.0, 1.0);'));
   };
   const key = `grass|${perTile}`; m.onBeforeCompile.toString = () => key; m.customProgramCacheKey = () => key; return m;
 }
@@ -77,7 +77,7 @@ function Flowers({ world, amount }: { world: World; amount: number }) {
     const drifts = Array.from({ length: 15 }, () => ({ x: LAWN.x0 + 0.5 + r() * (LAWN.x1 - LAWN.x0 - 1), z: LAWN.z0 + 0.5 + r() * (LAWN.z1 - LAWN.z0 - 1), c: ['#ffffff', '#fff6e8', '#ffd24a', '#f7a8c4', '#c9b3f0'][Math.floor(r() * 5)] }));
     for (let k = 0; k < amount * 4 && at.length < amount + blooms.length; k++) { const d = drifts[Math.floor(r() * drifts.length)], a = r() * 6.283, l = Math.sqrt(-Math.log(1 - r() * 0.97)) * 0.42, x = d.x + Math.cos(a) * l, z = d.z + Math.sin(a) * l; if (!free(x, z, 0.05)) continue; at.push({ x, y: -0.01, z, r: 0.017 + r() * 0.01, h: 0.085 + r() * 0.05, c: r() < 0.8 ? d.c : '#ffffff', rx: (r() - 0.5) * 0.35, rz: (r() - 0.5) * 0.35 }); }
     const tint = new Float32Array(at.length * 3), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7, side: THREE.DoubleSide, envMapIntensity: 0.5 }); mat.defines = { STANDARD: '', BACKLIGHT: '0.5' };
-    mat.onBeforeCompile = (s) => { s.uniforms.uWind = wind; s.uniforms.uCats = cats; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${SWAY}\nattribute vec3 petal;`).replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb = mix(vColor.rgb, petal, uv.x);').replace('#include <begin_vertex>', `#include <begin_vertex>\n{ vec3 off = sway(instanceMatrix[3].xyz, uv.y) * step(uv.y, 2.0); transformed += transpose(mat3(instanceMatrix)) * off / vec3(dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz), dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz), dot(instanceMatrix[2].xyz, instanceMatrix[2].xyz)); }`); s.fragmentShader = sameBothSides(s.fragmentShader); };
+    mat.onBeforeCompile = (s) => { s.uniforms.uWind = wind; s.uniforms.uCats = catSpots; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${SWAY}\nattribute vec3 petal;`).replace('#include <color_vertex>', '#include <color_vertex>\nvColor.rgb = mix(vColor.rgb, petal, uv.x);').replace('#include <begin_vertex>', `#include <begin_vertex>\n{ vec3 off = sway(instanceMatrix[3].xyz, uv.y) * step(uv.y, 2.0); transformed += transpose(mat3(instanceMatrix)) * off / vec3(dot(instanceMatrix[0].xyz, instanceMatrix[0].xyz), dot(instanceMatrix[1].xyz, instanceMatrix[1].xyz), dot(instanceMatrix[2].xyz, instanceMatrix[2].xyz)); }`); s.fragmentShader = sameBothSides(s.fragmentShader); };
     mat.onBeforeCompile.toString = () => 'flowers'; mat.customProgramCacheKey = () => 'flowers';
     const m = new THREE.InstancedMesh(geo, mat, at.length); at.forEach((f, i) => { o.position.set(f.x, f.y, f.z); o.rotation.set(f.rx, i * 2.4, f.rz); if (f.n) o.quaternion.setFromUnitVectors(up, f.n); o.scale.set(f.r, f.h, f.r); o.updateMatrix(); m.setMatrixAt(i, o.matrix); c.set(f.c); tint.set([c.r, c.g, c.b], i * 3); }); geo.setAttribute('petal', new THREE.InstancedBufferAttribute(tint, 3)); m.receiveShadow = true; m.computeBoundingSphere(); m.matrixAutoUpdate = false; return m;
   }, [world, amount]);
@@ -86,8 +86,8 @@ function Flowers({ world, amount }: { world: World; amount: number }) {
 }
 /** `level` 1 to 3 is Medium to Ultra. */
 export function Garden({ world, level, grass }: { world: World; level: number; grass: number }) {
-  const leaves = useMemo(() => { const g = leafGeometry(tagged(world.house.parts, 'foliage'), [0, 1.7, 2.6, 3.4][level]); return new THREE.Mesh(g, leafMaterial(true)); }, [world, level]), last = useRef(0);
+  const leaves = useMemo(() => { const g = leafGeometry(tagged(world.house.parts, 'foliage'), [0, 1.7, 2.6, 3.4][level]); return new THREE.Mesh(g, leafMaterial(true)); }, [world, level]);
   useEffect(() => { leaves.castShadow = true; leaves.receiveShadow = true; leaves.matrixAutoUpdate = false; return () => { leaves.geometry.dispose(); (leaves.material as THREE.Material).dispose(); }; }, [leaves]);
-  useFrame(() => { if (world.clock === last.current) return; last.current = world.clock; wind.value = world.clock; CAT_IDS.forEach((id, i) => { const p = world.cats[id].pos; cats.value[i].set(p.x, p.y, p.z); }); });
+  useFrame(() => { wind.value = world.clock; });
   return <group><primitive object={leaves} /><Grass amount={grass} /><Flowers world={world} amount={[0, 90, 220, 340][level]} /></group>;
 }

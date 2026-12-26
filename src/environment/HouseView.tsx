@@ -85,10 +85,10 @@ function Scars({ world }: { world: World }) {
   useFrame(() => { const m = mesh.current; if (!m) return; let n = 0; for (const [f, list] of Object.entries(world.scars)) for (const s of list) { if (n >= 120) break; const flat = s.y < 0.05; o.position.set(s.x, s.y, s.z); o.rotation.set(flat ? -Math.PI / 2 : 0, flat ? 0 : s.yaw + Math.PI, flat ? s.x * 3 : Math.sin(s.x * 40) * 0.3, 'YXZ'); o.scale.setScalar(flat ? 0.3 : 0.15 + ((world.damage[f] ?? 0) / 100) * 0.08); o.updateMatrix(); m.setMatrixAt(n++, o.matrix); } m.count = n; m.instanceMatrix.needsUpdate = true; });
   return <instancedMesh ref={mesh} args={[undefined, undefined, 120]} frustumCulled={false}><planeGeometry args={[1, 1]} /><meshStandardMaterial map={scratchTexture()} transparent depthWrite={false} polygonOffset polygonOffsetFactor={-3} side={THREE.DoubleSide} roughness={0.9} /></instancedMesh>;
 }
-function Television({ world }: { world: World }) {
+function Television({ world, bright }: { world: World; bright: boolean }) {
   const mat = useRef<THREE.MeshBasicMaterial>(null), light = useRef<THREE.PointLight>(null), cv = useMemo(() => { const e = document.createElement('canvas'); e.width = 256; e.height = 144; return e; }, []), tex = useMemo(() => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t; }, [cv]), acc = useRef(0);
   useFrame((_, dt) => {
-    const on = world.tvOn; if (mat.current) mat.current.color.setScalar(on ? 1 : 0.02); if (light.current) light.current.intensity = on ? 1.1 + Math.sin(world.clock * 7) * 0.25 : 0; acc.current += dt; if (!on || acc.current < 0.08) return; acc.current = 0;
+    const on = world.tvOn; if (mat.current) mat.current.color.setScalar(on ? (bright ? 1 + nightGlow.value * 0.7 : 1) : 0.02); if (light.current) light.current.intensity = on ? 1.1 + Math.sin(world.clock * 7) * 0.25 : 0; acc.current += dt; if (!on || acc.current < 0.08) return; acc.current = 0;
     // A nature channel: birds and fish, chosen by the cats.
     const x = cv.getContext('2d') as CanvasRenderingContext2D, t = world.clock, sea = Math.floor(t / 14) % 2 === 0; const g = x.createLinearGradient(0, 0, 0, 144); g.addColorStop(0, sea ? '#2aa5c9' : '#8fd3f2'); g.addColorStop(1, sea ? '#0e4f77' : '#e9f6d8'); x.fillStyle = g; x.fillRect(0, 0, 256, 144);
     for (let i = 0; i < 6; i++) { const px = ((t * (18 + i * 6) + i * 70) % 320) - 30, py = 28 + i * 18 + Math.sin(t * 2 + i) * 7; x.fillStyle = ['#ffb930', '#e8436a', '#fff', '#ff8a4a', '#ffe08a', '#c9f0ff'][i]; x.beginPath(); if (sea) { x.ellipse(px, py, 13, 7, 0, 0, 7); x.moveTo(px - 11, py); x.lineTo(px - 21, py - 7); x.lineTo(px - 21, py + 7); } else { const f = Math.sin(t * 13 + i) * 9; x.moveTo(px, py); x.quadraticCurveTo(px - 9, py - f, px - 18, py - f * 0.4); x.lineTo(px - 9, py + 3); x.lineTo(px + 9, py - f * 0.4); x.closePath(); } x.fill(); } tex.needsUpdate = true;
@@ -105,8 +105,8 @@ export function HouseView({ world, reflections, lamps, detail, garden }: { world
   // People switch lights on where they are and off when they leave. The rest is moonlight.
   const rooms = useMemo(() => ROOMS.filter((r) => r.lamp).map((r) => ({ r, on: 0, mat: new THREE.MeshStandardMaterial({ color: '#fff6e6', emissive: '#ffcf87', emissiveIntensity: 0.1, roughness: 0.5 }) })), []);
   useFrame(({ camera }, dt) => {
-    materials().glow.emissiveIntensity = 0.15 + nightGlow.value * 2.2; const dusk = world.hour > 18.2 || world.hour < 6.6;
-    for (const q of rooms) { const want = dusk && HUMAN_IDS.some((i) => world.humans[i].room === q.r.id && world.humans[i].state !== 'Sleep') ? 1 : 0; q.on += (want - q.on) * Math.min(1, dt * (want ? 9 : 3)); q.mat.emissiveIntensity = 0.1 + q.on * 1.9; }
+    materials().glow.emissiveIntensity = 0.15 + nightGlow.value * (detail ? 3.4 : 2.2); const dusk = world.hour > 18.2 || world.hour < 6.6;
+    for (const q of rooms) { const want = dusk && HUMAN_IDS.some((i) => world.humans[i].room === q.r.id && world.humans[i].state !== 'Sleep') ? 1 : 0; q.on += (want - q.on) * Math.min(1, dt * (want ? 9 : 3)); q.mat.emissiveIntensity = 0.1 + q.on * (detail ? 2.9 : 1.9); }
     // Only the lamps nearest the camera cast light. Every light costs time on every pixel.
     const near = rooms.filter((q) => q.on > 0.02).map((q) => ({ q, d: Math.hypot((q.r.lamp as [number, number])[0] - camera.position.x, (q.r.lamp as [number, number])[1] - camera.position.z) })).sort((a, b) => a.d - b.d);
     lampRefs.current.forEach((l, i) => { const k = near[i]; if (!k) { l.intensity = 0; return; } const [x, z] = k.q.r.lamp as [number, number]; l.position.set(x, 2.2, z); l.intensity = k.q.on * 5.2; });
@@ -128,7 +128,7 @@ export function HouseView({ world, reflections, lamps, detail, garden }: { world
       {[...roof].map(([m, g]) => <mesh key={m} geometry={g} material={mats[m]} castShadow />)}
       {[...furniture].map(([m, g]) => <mesh key={m} geometry={g} material={mats[m]} castShadow={m !== 'glass' && m !== 'water'} receiveShadow />)}
     </group>
-    <group><Doors world={world} /><Scars world={world} /><Television world={world} />
+    <group><Doors world={world} /><Scars world={world} /><Television world={world} bright={detail} />
       {[0, 1, 2, 3].slice(0, lamps ? 4 : 2).map((i) => <pointLight key={i} ref={(l) => { if (l) lampRefs.current[i] = l; }} color="#ffcb8a" distance={9} decay={1.6} intensity={0} />)}
       {rooms.map(({ r, mat }) => <mesh key={r.id} position={[(r.lamp as [number, number])[0], 2.42, (r.lamp as [number, number])[1]]} material={mat}><Pendant /></mesh>)}
     </group>

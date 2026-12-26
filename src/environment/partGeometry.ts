@@ -9,7 +9,9 @@ export const SOFT: ReadonlySet<Mat> = new Set<Mat>(['fabric', 'leaf', 'shag']);
 const UV_SCALE: Partial<Record<Mat, number>> = { wood: 0.9, fabric: 5, rattan: 9, paint: 1, shag: 2.2, paper: 2, leaf: 3, ceramic: 1, cloth: 3 };
 /** Cloth hanging from a rail: gathered at the top, opening out into rounder folds. */
 function drape(w: number, h: number, deep: number, folds: number): THREE.BufferGeometry {
-  const nx = folds * 8, ny = 12, g = new THREE.PlaneGeometry(w, h, nx, ny), p = g.attributes.position;
+  const nx = folds * 8, ny = 18, g = new THREE.PlaneGeometry(w, h, nx, ny), p = g.attributes.position;
+  // Rows sit closer together lower down, where a cat may push the cloth.
+  for (let i = 0; i < p.count; i++) p.setY(i, h / 2 - h * Math.pow(Math.max(0, 0.5 - p.getY(i) / h), 0.65));
   for (let i = 0; i < p.count; i++) { const u = p.getX(i) / w + 0.5, d = Math.max(0, 0.5 - p.getY(i) / h), a = u * folds * Math.PI * 2 + Math.sin(u * 9 + d * 1.6) * 0.5 * d; p.setZ(i, Math.sin(a) * deep * (0.55 + 0.45 * Math.sqrt(d)) * (0.8 + 0.2 * Math.sin(u * 17))); p.setX(i, (p.getX(i) + Math.cos(a) * 0.008 * d) * (0.94 + 0.06 * d)); }
   g.computeVertexNormals(); return g;
 }
@@ -39,12 +41,13 @@ export function partGeometry(p: Part): THREE.BufferGeometry {
   if (SOFT.has(p.mat)) { const sp = new Float32Array(pos.count * 3); for (let i = 0; i < pos.count; i++) { sp[i * 3] = pos.getX(i) + off; sp[i * 3 + 1] = pos.getY(i) + off * 0.7; sp[i * 3 + 2] = pos.getZ(i) + off * 1.3; } g.setAttribute('softPos', new THREE.BufferAttribute(sp, 3)); const sn = nor.clone(); if (p.mat === 'fabric' && p.shape === 'box' && p.round >= 0.05) sn.array.forEach((q, i) => { sn.array[i] = q * 2; }); /* twice as long: sewn along its edges */ g.setAttribute('softNor', sn); }
   const folds = p.shape === 'drape' ? Float32Array.from({ length: pos.count }, (_, i) => 0.86 + 0.14 * Math.min(1, Math.max(-1, pos.getZ(i) / c))) : [];
   col.set(p.color); const cs = new Float32Array(pos.count * 3); for (let i = 0; i < pos.count; i++) { const k = p.shape === 'drape' ? folds[i] : 1; cs[i * 3] = col.r * k; cs[i * 3 + 1] = col.g * k; cs[i * 3 + 2] = col.b * k; } g.setAttribute('color', new THREE.BufferAttribute(cs, 3));
+  if (p.shape === 'drape') { const hang = new Float32Array(pos.count * 3); for (let i = 0; i < pos.count; i++) hang.set([0, 1, pos.getZ(i)], i * 3); g.setAttribute('hang', new THREE.BufferAttribute(hang, 3)); }
   const e = new THREE.Euler(p.rot[0], p.rot[1], p.rot[2], 'YXZ'); g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...p.pos), new THREE.Quaternion().setFromEuler(e), new THREE.Vector3(1, 1, 1)));
   return g;
 }
 export function mergeByMaterial(list: { parts: Part[]; x?: number; z?: number; r?: number }[]): Map<Mat, THREE.BufferGeometry> {
   const by = new Map<Mat, THREE.BufferGeometry[]>();
-  for (const f of list) for (const p of f.parts) { const g = partGeometry(p); if (f.r) g.rotateY((f.r * Math.PI) / 2); if (f.x || f.z) g.translate(f.x ?? 0, 0, f.z ?? 0); const l = by.get(p.mat); if (l) l.push(g); else by.set(p.mat, [g]); }
+  for (const f of list) for (const p of f.parts) { const g = partGeometry(p); if (f.r) { g.rotateY((f.r * Math.PI) / 2); const l = g.attributes.hang, a = (f.r * Math.PI) / 2; if (l) for (let i = 0; i < l.count; i++) l.setXY(i, Math.sin(a), Math.cos(a)); } if (f.x || f.z) g.translate(f.x ?? 0, 0, f.z ?? 0); const l = by.get(p.mat); if (l) l.push(g); else by.set(p.mat, [g]); }
   const out = new Map<Mat, THREE.BufferGeometry>();
   by.forEach((l, m) => { const g = mergeGeometries(l); l.forEach((q) => q.dispose()); if (g) out.set(m, g); });
   return out;

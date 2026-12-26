@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { CATS, COATS, type CoatId } from '../config/cats';
-import type { CatId } from '../game/types';
+import { CAT_IDS, type CatId } from '../game/types';
 import type { World } from '../game/world';
 import { CatAnimator } from '../animations/catAnimator';
 import { furDetail, furGeometry, furMaterial, throughEars } from '../characters/fur';
@@ -10,6 +10,7 @@ import { bake, restWhenHidden } from '../characters/merge';
 import { mergeByMaterial } from '../environment/partGeometry';
 import { wornMaterial } from '../environment/materials';
 import { seeThrough } from '../environment/seeThrough';
+import { catSpots } from '../environment/catSpots';
 import { cam } from '../game/input';
 import { inSight } from '../game/sight';
 import { WEARABLES } from './wearables';
@@ -80,7 +81,7 @@ export function CatView({ world, id, coat, shells, thin, worn, showAlways, shado
     for (const k in bite.of) bite.of[k].visible = world.player === id && world.controlled && world.holding === k;
     const c = world.cats[id], g = group.current; if (!g) return; const dt = Math.min(dtRaw, 0.05); furTime.value = world.clock;
     model.anim.update(c, dt, world.isNight ? 1 : 0);
-    const me = world.player === id, stage = cam.stage; if (stage && me) { g.position.set(stage.x, 0, stage.z); g.rotation.y = stage.yaw; } else { g.position.set(c.pos.x, c.pos.y, c.pos.z); g.rotation.y = c.yaw; } g.scale.setScalar(cfg.scale);
+    const me = world.player === id, stage = cam.stage; if (stage && me) { g.position.set(stage.x, 0, stage.z); g.rotation.y = stage.yaw; } else { g.position.set(c.pos.x, c.pos.y, c.pos.z); g.rotation.y = c.yaw; } g.scale.setScalar(cfg.scale); catSpots.value[CAT_IDS.indexOf(id)].set(g.position.x, g.position.y, g.position.z, g.rotation.y);
     // Another cat right in front of the camera turns see-through, like people do.
     let block = false; if (!me && world.controlled && !stage) { const p = world.cat.pos, ax = p.x - camera.position.x, ay = p.y + 0.24 - camera.position.y, az = p.z - camera.position.z, l2 = ax * ax + ay * ay + az * az || 1, u = Math.max(0, Math.min(1, ((c.pos.x - camera.position.x) * ax + (c.pos.y + 0.24 - camera.position.y) * ay + (c.pos.z - camera.position.z) * az) / l2)); block = u < 1 - 0.32 / Math.sqrt(l2) && Math.hypot(camera.position.x + ax * u - c.pos.x, camera.position.y + ay * u - c.pos.y - 0.24, camera.position.z + az * u - c.pos.z) < 0.42; }
     ghost.value += ((block ? 0.86 : 0) - ghost.value) * Math.min(1, dt * 9); model.face.group.visible = ghost.value < 0.45;

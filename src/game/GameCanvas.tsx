@@ -1,7 +1,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
-import { Bloom, EffectComposer, N8AO, ToneMapping } from '@react-three/postprocessing';
-import { ToneMappingMode, type BloomEffect, type EffectComposer as Composer } from 'postprocessing';
+import { Bloom, DepthOfField, EffectComposer, N8AO, ToneMapping } from '@react-three/postprocessing';
+import { ToneMappingMode, type BloomEffect, type DepthOfFieldEffect, type EffectComposer as Composer } from 'postprocessing';
 import * as THREE from 'three';
 import { QUALITY } from '../config/quality';
 import { CATS } from '../config/cats';
@@ -20,6 +20,7 @@ import { PhysicsWorld } from '../physics/Physics';
 import { audio } from '../audio/audio';
 import { bubblesFrame } from '../ui/bubbles';
 import { CameraRig } from './CameraRig';
+import { Grade } from './Grade';
 import { attachInput, readMovement } from './input';
 import { pollPad } from './padInput';
 import { step } from './sim';
@@ -63,11 +64,22 @@ function Glow() {
   return <Bloom ref={fx} mipmapBlur intensity={0.2} luminanceThreshold={3.4} luminanceSmoothing={0.3} radius={0.72} />;
 }
 
+const START: [number, number, number] = [0, 0, 0];
+/** Photo mode only: the cat stays sharp and what is behind it softens. */
+function Blur() {
+  const fx = useRef<DepthOfFieldEffect>(null); useFrame(() => { const c = world.cat, k = CATS[world.player].scale; fx.current?.target?.set(c.pos.x + Math.sin(c.yaw) * 0.12 * k, c.pos.y + 0.28 * k, c.pos.z + Math.cos(c.yaw) * 0.12 * k); });
+  return <DepthOfField ref={fx} target={START} worldFocusRange={1.5} bokehScale={2.6} resolutionScale={0.5} />;
+}
+
 /** The scene is smoothed once, in the first buffer. The second only ever holds a finished
  *  picture, so smoothing it again is wasted. Nothing uses alpha either, which halves the memory
  *  both need. Together this is several milliseconds a frame on a laptop's own graphics. */
+const slimmed = new WeakSet<Composer>();
 function slim(c: Composer | null): void {
-  if (!c) return; for (const b of [c.inputBuffer, c.outputBuffer]) { b.texture.format = THREE.RGBFormat; b.texture.type = THREE.UnsignedInt101111Type; b.dispose(); } c.outputBuffer.samples = 0;
+  if (!c || slimmed.has(c)) return; slimmed.add(c); const both = [c.inputBuffer, c.outputBuffer], type = (t: THREE.TextureDataType): void => { for (const b of both) b.texture.type = t; };
+  for (const b of both) { b.texture.format = THREE.RGBFormat; b.dispose(); } type(THREE.UnsignedInt101111Type); c.outputBuffer.samples = 0;
+  // Each effect copies this type for buffers of its own, which do need alpha. Show it the usual one.
+  const add = c.addPass.bind(c); c.addPass = (p, i) => { type(THREE.HalfFloatType); add(p, i); type(THREE.UnsignedInt101111Type); };
 }
 
 export function GameCanvas() {
@@ -90,7 +102,7 @@ export function GameCanvas() {
           {n > 4 && HUMAN_IDS.map((id) => <HumanView key={id} world={world} id={id} look={looks.looks[id] ?? HUMANS[id].look} shadows={Q.shadows} />)}
           {n >= PIECES && <Ready go={go} fx={fx} composer={composer} />}
         </Suspense>
-        {fx && <EffectComposer ref={(c: Composer | null) => { composer.current = c; slim(c); }} key={q} multisampling={Q.msaa}>{[<N8AO key="ao" aoRadius={0.55} distanceFalloff={0.6} intensity={3} quality={q === 'ultra' ? 'high' : 'performance'} halfRes={q !== 'ultra'} color="#2a1a22" />, ...(Q.bloom ? [<Glow key="b" />] : []), <ToneMapping key="t" mode={ToneMappingMode.ACES_FILMIC} />]}</EffectComposer>}
+        {fx && <EffectComposer ref={(c: Composer | null) => { composer.current = c; slim(c); }} key={q} multisampling={Q.msaa}>{[<N8AO key="ao" aoRadius={0.55} distanceFalloff={0.6} intensity={3} quality={q === 'ultra' ? 'high' : 'performance'} halfRes={q !== 'ultra'} color="#2a1a22" />, ...(photo && Q.blur ? [<Blur key="d" />] : []), ...(Q.bloom ? [<Glow key="b" />] : []), <ToneMapping key="t" mode={ToneMappingMode.ACES_FILMIC} />, ...(Q.grade ? [<Grade key="g" world={world} />] : [])]}</EffectComposer>}
       </Canvas>
     </div>
   );

@@ -75,6 +75,10 @@ export function installLighting(): void {
   swap('shadowmap_pars_fragment', 'float getShadow( sampler2DShadow shadowMap', `${softShadow}\nfloat getShadow( sampler2DShadow shadowMap`);
   swap('shadowmap_pars_fragment', 'bool inFrustum = shadowCoord.x', 'if ( shadowRadius > 1.5 ) return mix( 1.0, softShadow( shadowMap, shadowCoord.xyz, shadowRadius ), shadowIntensity );\nbool inFrustum = shadowCoord.x');
 
+  // A sliver seen edge-on can give a wild value at its border. The glow would then spread that
+  // one pixel over the whole picture, so nothing below zero or absurdly bright gets through.
+  swap('opaque_fragment', 'vec4( outgoingLight, diffuseColor.a )', 'vec4( min( max( outgoingLight, vec3( 0.0 ) ), vec3( 48.0 ) ), diffuseColor.a )');
+
   // Relief maps hold the tilt in two channels and the roughness in the third.
   swap('roughnessmap_fragment', 'float roughnessFactor = roughness;', '#if defined( PACKED ) && defined( USE_NORMALMAP_TANGENTSPACE )\nvec4 relief = texture2D( normalMap, vNormalMapUv ); float roughnessFactor = clamp( roughness * relief.b * 4.0, 0.03, 1.0 );\n#else\nfloat roughnessFactor = roughness;\n#endif');
   swap('normal_fragment_maps', 'vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', '#ifdef PACKED\nvec3 mapN = vec3( relief.xy * 2.0 - 1.0, 0.0 ); mapN.z = sqrt( saturate( 1.0 - dot( mapN.xy, mapN.xy ) ) );\n#else\nvec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;\n#endif');

@@ -29,13 +29,13 @@ const fragmentShader = /* glsl */`varying vec3 vW; uniform vec3 a, m, b, s, sc; 
     vec2 p = vW.xz, c = p - vec2(${X}, ${Z}); float r = length(c);
     vec2 g = wave(p, vec2(.8,.6), 9., 1.1, .020) + wave(p, vec2(-.5,.86), 14., 1.5, .017) + wave(p, vec2(.95,-.3), 23., 2.1, .012) + wave(p, vec2(-.2,-.98), 37., 2.9, .008) + wave(p, vec2(-.9,.43), 61., 3.7, .005);
     for (int i = 0; i < ${RINGS}; i ++) { float age = t - uRings[i].z; if (age < 0. || age > 3.2) continue; vec2 d = p - uRings[i].xy; float l = length(d) + 1e-4; g += d / l * cos((l - age * .3) * 62.) * exp(-age * 1.25) * exp(-pow((l - age * .3) * 9., 2.)) * uRings[i].w * .3; }
-    vec3 n = normalize(vec3(-g.x, 1., -g.y)), v = normalize(cameraPosition - vW), q = reflect(-v, n), sun = normalize(s); float h = max(q.y, 0.), f = .06 + .94 * pow(1. - max(dot(n, v), 0.), 4.5), day = 1. - dark * .86;
+    vec3 n = normalize(vec3(-g.x, 1., -g.y)), v = normalize(cameraPosition - vW), q = reflect(-v, n), sun = normalize(s); float h = max(q.y, 0.), f = .06 + .94 * pow(clamp(1. - dot(n, v), 0., 1.), 4.5), day = 1. - dark * .86;
     vec3 sky = mix(b, m, smoothstep(0., .22, h)); sky = mix(sky, a, smoothstep(.12, .75, h));
     #ifdef PLANAR
       sky = texture2D(tDiffuse, vR.xy / vR.w + n.xz * .22).rgb;
     #endif
     // Shallow and sandy by the stones, deep green in the middle, with light dancing on the bottom.
-    vec2 bed = p - v.xz * .14 / max(v.y, .25) + g * 1.5; float net = pow(1. - abs(sin(bed.x * 9. + sin(bed.y * 7. + t * .7) * 1.4) * sin(bed.y * 10. + sin(bed.x * 6. - t * .6) * 1.4)), 5.);
+    vec2 bed = p - v.xz * .14 / max(v.y, .25) + g * 1.5; float net = pow(max(0., 1. - abs(sin(bed.x * 9. + sin(bed.y * 7. + t * .7) * 1.4) * sin(bed.y * 10. + sin(bed.x * 6. - t * .6) * 1.4))), 5.);
     vec3 deep = vec3(.018, .13, .13), sand = vec3(.27, .34, .2), body = mix(sand, deep, smoothstep(1.0, .45, r)) * (1. + net * .8 * (1. - dark)) * mix(vec3(1.), sc, .4) * day;
     vec3 col = mix(body, sky, f) + sc * pow(max(dot(q, sun), 0.), 420.) * 5. * (1. - dark * .75);
     gl_FragColor = vec4(col, smoothstep(1.02, .84, r) * .96);

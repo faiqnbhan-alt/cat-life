@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Mat } from './builder';
+import { curtainCloth } from './curtainCloth';
 import { detailMaps } from './textures';
 import { RELIEF, relief, type ReliefId } from './relief';
 import { seeThrough } from './seeThrough';
@@ -19,7 +20,7 @@ export function materials(): Record<Mat, THREE.MeshStandardMaterial> {
   // A shade is brightest where the bulb is behind it.
   mats.glow.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance *= mix(0.55, 1.35, pow(saturate(dot(normalize(vNormal), normalize(vViewPosition))), 1.6));'); };
   softMaterial(mats.fabric, 5, { relief: () => relief('fabric'), tilt: 0.75 }); softMaterial(mats.leaf, 1.6, { mottle: 0.3, wear: 0 }); softMaterial(mats.shag, 2.2, { mottle: 0.1, wear: 0, relief: () => relief('shag'), tilt: 1.1, pile: 0.2 });
-  for (const m of Object.values(mats)) seeThrough(m);
+  curtainCloth(mats.cloth); for (const m of Object.values(mats)) seeThrough(m);
   return mats;
 }
 /** Which relief each material uses, and how deep it looks. */
