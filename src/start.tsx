@@ -10,6 +10,7 @@ import { fireEvent } from './game/randomEvents';
 import { startHideSeek } from './ai/hideSeek';
 import { audio } from './audio/audio';
 import { cam } from './game/input';
+import { QUALITY } from './config/quality';
 import { makeActivity } from './ai/humanBrain';
 import { assign } from './ai/humanRunner';
 
@@ -22,4 +23,4 @@ class Guard extends Component<{ children: ReactNode }, { error: Error | null }> 
 export async function start(): Promise<void> { await loadLang(useGame.getState().settings.lang).catch(() => undefined); createRoot(document.getElementById('root') as HTMLElement).render(<Guard><App /></Guard>); }
 
 /** Test hook. Only present in development, or with ?debug in the address. */
-if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) (window as unknown as Record<string, unknown>).__cat = { world, useGame, sim, cats, fireEvent, startHideSeek, audio, cam, makeActivity, assign };
+if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) (window as unknown as Record<string, unknown>).__cat = { world, useGame, sim, cats, fireEvent, startHideSeek, audio, cam, makeActivity, assign, QUALITY };

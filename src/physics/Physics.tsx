@@ -77,7 +77,7 @@ function PropDrawing({ far }: { far: number }) {
   useFrame(({ camera }, dt) => {
     moving.forEach((m, id) => { m.o.updateMatrix(); m.o.matrixWorldNeedsUpdate = true; if (--m.left <= 0) moving.delete(id); });
     if ((t.current -= dt) > 0) return; t.current = 0.2; const c = camera.position;
-    shown.forEach(({ o, p }) => { o.visible = (p.status === 'home' || p.status === 'displaced') && Math.hypot(p.pos.x - c.x, p.pos.z - c.z) < far; });
+    shown.forEach(({ o, p }) => { const d = Math.hypot(p.pos.x - c.x, p.pos.z - c.z); o.visible = (p.status === 'home' || p.status === 'displaced') && d < far; const near = d < 5.5; if (o.userData.near !== near) { o.userData.near = near; for (const m of o.children) m.castShadow = near; } });
   });
   return null;
 }

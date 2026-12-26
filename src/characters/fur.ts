@@ -5,8 +5,13 @@ import * as THREE from 'three';
 export function furGeometry(base: THREE.BufferGeometry, shells: number): THREE.InstancedBufferGeometry {
   const g = new THREE.InstancedBufferGeometry(); g.index = base.index;
   for (const k of Object.keys(base.attributes)) g.setAttribute(k, base.attributes[k]);
-  const s = new Float32Array(shells); for (let i = 0; i < shells; i++) s[i] = (i + 1) / shells;
-  g.setAttribute('shell', new THREE.InstancedBufferAttribute(s, 1)); g.instanceCount = shells; g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.25, 0), 1.2); return g;
+  furDetail(g, shells); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 0.25, 0), 1.2); return g;
+}
+const layers = new Map<number, THREE.InstancedBufferAttribute>();
+/** Fewer layers for a cat further away. They still reach just as far out. */
+export function furDetail(g: THREE.InstancedBufferGeometry, shells: number): void {
+  if (g.instanceCount === shells && g.attributes.shell) return; let a = layers.get(shells); if (!a) { const s = new Float32Array(shells); for (let i = 0; i < shells; i++) s[i] = (i + 1) / shells; layers.set(shells, (a = new THREE.InstancedBufferAttribute(s, 1))); }
+  g.setAttribute('shell', a); g.instanceCount = shells;
 }
 export function furMaterial(length: number, time: { value: number }): THREE.MeshStandardMaterial {
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.92, metalness: 0 });

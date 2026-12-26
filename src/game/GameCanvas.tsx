@@ -1,7 +1,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer, N8AO, ToneMapping } from '@react-three/postprocessing';
-import { ToneMappingMode, type EffectComposer as Composer } from 'postprocessing';
+import { ToneMappingMode, type BloomEffect, type EffectComposer as Composer } from 'postprocessing';
 import * as THREE from 'three';
 import { QUALITY } from '../config/quality';
 import { CATS } from '../config/cats';
@@ -9,6 +9,9 @@ import { HUMANS } from '../config/humans';
 import { CatView } from '../cats/CatView';
 import { HumanView } from '../humans/HumanView';
 import { Daylight, Outdoors } from '../environment/Outdoors';
+import { SunShafts } from '../environment/SunShafts';
+import { nightGlow } from '../environment/materials';
+import { ContactShadows } from '../environment/ContactShadows';
 import { PawTrail } from '../environment/PawTrail';
 import { HouseView } from '../environment/HouseView';
 import { LivingDetails } from '../environment/LivingDetails';
@@ -52,6 +55,21 @@ function Ready({ go, fx, composer }: { go: () => void; fx: boolean; composer: { 
 }
 function PauseGate({ propIds, far, rate }: { propIds: string; far: number; rate: number }) { const p = useGame((s) => s.started && s.screen !== 'playing' && s.screen !== 'characters'); return <PhysicsWorld world={world} paused={p} propIds={propIds} far={far} rate={rate} />; }
 
+/** Lamps, the television and lit windows glow after dark. By day the bar is so high that only
+ *  a glint of sun on metal passes it, never a white wall or a white cat. */
+function Glow() {
+  const fx = useRef<BloomEffect>(null);
+  useFrame(() => { const b = fx.current; if (!b) return; const k = Math.min(1, nightGlow.value * 1.15); b.intensity = 0.2 + k * 0.4; b.luminanceMaterial.threshold = 3.4 - k * 2.2; });
+  return <Bloom ref={fx} mipmapBlur intensity={0.2} luminanceThreshold={3.4} luminanceSmoothing={0.3} radius={0.72} />;
+}
+
+/** The scene is smoothed once, in the first buffer. The second only ever holds a finished
+ *  picture, so smoothing it again is wasted. Nothing uses alpha either, which halves the memory
+ *  both need. Together this is several milliseconds a frame on a laptop's own graphics. */
+function slim(c: Composer | null): void {
+  if (!c) return; for (const b of [c.inputBuffer, c.outputBuffer]) { b.texture.format = THREE.RGBFormat; b.texture.type = THREE.UnsignedInt101111Type; b.dispose(); } c.outputBuffer.samples = 0;
+}
+
 export function GameCanvas() {
   const q = useGame((s) => s.settings.quality), Q = QUALITY[q], propIds = useGame((s) => s.propIds), version = useGame((s) => s.version), wrap = useRef<HTMLDivElement>(null);
   useEffect(() => { const el = wrap.current?.querySelector('canvas'); return el ? attachInput(el) : undefined; }, [Q.shadows]);
@@ -64,14 +82,14 @@ export function GameCanvas() {
       <Canvas frameloop={live ? 'always' : 'never'} shadows={Q.shadows ? { type: THREE.PCFShadowMap } : false} dpr={photo && !fx ? [1.5, 2] : [0.6, Q.dpr]} camera={{ fov: 55, near: 0.06, far: 130, position: [-1.2, 1.3, 4.6] }} gl={{ antialias: !fx, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }} onCreated={({ gl }) => { gl.domElement.tabIndex = -1; }}>
         <Loop /><CameraRig />
         <Suspense fallback={null}>
-          <Daylight world={world} shadows={Q.shadows} shadowSize={Q.shadowSize} />
-          {n > 0 && <HouseView world={world} reflections={Q.reflections} lamps={Q.lampShadows} />}{n > 1 && <Outdoors world={world} grass={Q.grass} />}{n > 2 && <><LivingDetails world={world} /><PawTrail world={world} /></>}
+          <Daylight world={world} shadows={Q.shadows} shadowSize={Q.shadowSize} every={Q.shadowEvery} soft={Q.soft} rich={Q.sky} />
+          {n > 0 && <HouseView world={world} reflections={Q.reflections} lamps={Q.lampShadows} />}{n > 1 && <Outdoors world={world} grass={Q.grass} />}{n > 1 && Q.shafts > 0 && <SunShafts world={world} steps={Q.shafts} motes={Q.motes} />}{n > 2 && <><LivingDetails world={world} /><PawTrail world={world} /><ContactShadows world={world} /></>}
           {n > 2 && <PauseGate propIds={propIds} far={Q.far} rate={Q.physics} />}
           {n > 3 && CAT_IDS.map((id) => <CatView key={id} world={world} id={id} coat={looks.coats[id] ?? CATS[id].coat} shells={Q.furShells} worn={looks.worn[id] ?? {}} shadows={Q.shadows} />)}
           {n > 4 && HUMAN_IDS.map((id) => <HumanView key={id} world={world} id={id} look={looks.looks[id] ?? HUMANS[id].look} shadows={Q.shadows} />)}
           {n >= PIECES && <Ready go={go} fx={fx} composer={composer} />}
         </Suspense>
-        {fx && <EffectComposer ref={composer} key={q} multisampling={q === 'ultra' ? 8 : 4}>{[<N8AO key="ao" aoRadius={0.55} distanceFalloff={0.6} intensity={3} quality={q === 'ultra' ? 'high' : 'performance'} halfRes={q !== 'ultra'} color="#2a1a22" />, ...(Q.bloom ? [<Bloom key="b" mipmapBlur intensity={0.35} luminanceThreshold={1.05} luminanceSmoothing={0.25} />] : []), <ToneMapping key="t" mode={ToneMappingMode.ACES_FILMIC} />]}</EffectComposer>}
+        {fx && <EffectComposer ref={(c: Composer | null) => { composer.current = c; slim(c); }} key={q} multisampling={Q.msaa}>{[<N8AO key="ao" aoRadius={0.55} distanceFalloff={0.6} intensity={3} quality={q === 'ultra' ? 'high' : 'performance'} halfRes={q !== 'ultra'} color="#2a1a22" />, ...(Q.bloom ? [<Glow key="b" />] : []), <ToneMapping key="t" mode={ToneMappingMode.ACES_FILMIC} />]}</EffectComposer>}
       </Canvas>
     </div>
   );

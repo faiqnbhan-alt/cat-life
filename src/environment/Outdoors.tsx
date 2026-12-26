@@ -8,32 +8,46 @@ import { ROOM_BY_ID } from './layout';
 import { mergeByMaterial } from './partGeometry';
 import { materials, nightGlow } from './materials';
 import { floorTexture } from './textures';
+import { SUN, cosyRoom, indoor, installLighting } from './lighting';
+import { at, film, plain, skyMaterial, skyUniforms, sunDirection } from './sky';
 
-const lerpC = (stops: [number, string][], h: number, out: THREE.Color): THREE.Color => { for (let i = 0; i < stops.length - 1; i++) { const [a, ca] = stops[i], [b, cb] = stops[i + 1]; if (h >= a && h <= b) return out.set(ca).lerp(tmp.set(cb), (h - a) / (b - a)); } return out.set(stops[0][1]); };
-const tmp = new THREE.Color(), sky = new THREE.Color(), hor = new THREE.Color(), sunC = new THREE.Color();
-const SKY: [number, string][] = [[0, '#0b1433'], [5, '#141c44'], [6.4, '#7f8fc9'], [8, '#6db7e8'], [13, '#4ea6e6'], [17, '#69aee0'], [18.8, '#7a6fb8'], [20.2, '#1d2354'], [24, '#0b1433']];
-const HORIZON: [number, string][] = [[0, '#1b2750'], [5, '#2f3566'], [6.4, '#ffb48a'], [8, '#d9efff'], [13, '#cdeaff'], [17, '#ffe7c2'], [18.7, '#ff9a6b'], [20.2, '#3b3f7a'], [24, '#1b2750']];
-const SUN: [number, string][] = [[0, '#8fa8e8'], [5.5, '#8fa8e8'], [6.6, '#ffb27a'], [8.5, '#ffe6bf'], [13, '#fff4e2'], [17, '#ffd9a0'], [18.8, '#ff9a5c'], [20, '#8fa8e8'], [24, '#8fa8e8']];
+installLighting();
+
+const tmp = new THREE.Color();
 
 /** Sun, moon, sky, stars and house lights, all driven by the in-game clock. */
-export function Daylight({ world, shadows, shadowSize }: { world: World; shadows: boolean; shadowSize: number }) {
+export function Daylight({ world, shadows, shadowSize, every, soft, rich }: { world: World; shadows: boolean; shadowSize: number; every: number; soft: number; rich: boolean }) {
   const sun = useRef<THREE.DirectionalLight>(null), hemi = useRef<THREE.HemisphereLight>(null), amb = useRef<THREE.AmbientLight>(null), stars = useRef<THREE.Points>(null), { scene, gl } = useThree(), target = useMemo(() => new THREE.Object3D(), []);
-  const dome = useMemo(() => new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { a: { value: new THREE.Color() }, b: { value: new THREE.Color() }, s: { value: new THREE.Vector3() }, sc: { value: new THREE.Color() } }, vertexShader: 'varying vec3 v; void main(){ v = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.); }', fragmentShader: 'varying vec3 v; uniform vec3 a,b,s,sc; void main(){ float h = clamp(v.y,0.,1.); vec3 c = mix(b,a,pow(h,.55)); float d = max(dot(normalize(v),normalize(s)),0.); c += sc*(pow(d,900.)*3. + pow(d,9.)*.18); gl_FragColor = vec4(c,1.); #include <colorspace_fragment>\n }'.replace('#include', '\n#include') }), []);
+  const frame = useRef(0), dome = useMemo(() => skyMaterial(rich), [rich]); useEffect(() => () => dome.dispose(), [dome]);
   const starGeo = useMemo(() => { const n = 700, p = new Float32Array(n * 3); for (let i = 0; i < n; i++) { const a = i * 2.399, y = 0.08 + ((i * 0.618) % 1) * 0.92, r = Math.sqrt(1 - y * y); p.set([Math.cos(a) * r * 88, y * 88, Math.sin(a) * r * 88], i * 3); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); return g; }, []);
-  useEffect(() => { const pm = new THREE.PMREMGenerator(gl), rt = pm.fromScene(new RoomEnvironment(), 0.05); scene.environment = rt.texture; pm.dispose(); return () => { scene.environment = null; rt.dispose(); }; }, [gl, scene]);
+  useEffect(() => { const pm = new THREE.PMREMGenerator(gl), room = rich ? cosyRoom() : new RoomEnvironment(), rt = pm.fromScene(room, rich ? 0.02 : 0.05); room.traverse((o) => { if (o instanceof THREE.Mesh) { o.geometry.dispose(); for (const m of [o.material].flat()) (m as THREE.Material).dispose(); } }); scene.environment = rt.texture; pm.dispose(); return () => { scene.environment = null; rt.dispose(); }; }, [gl, scene, rich]);
   useFrame(() => {
-    const h = world.hour, day = h > 5.6 && h < 19.4, k = day ? (h - 5.6) / 13.8 : ((h + (h < 12 ? 24 : 0)) - 19.4) / 10.2, el = Math.sin(k * Math.PI);
+    const h = world.hour, day = h > 5.6 && h < 19.4, k = day ? (h - 5.6) / 13.8 : ((h + (h < 12 ? 24 : 0)) - 19.4) / 10.2, el = Math.sin(k * Math.PI), C = rich ? film : plain, U = skyUniforms;
     const dark = THREE.MathUtils.clamp(h < 12 ? (7 - h) / 1.6 : (h - 17.6) / 1.9, 0, 1); const awake = Object.values(world.humans).some((q) => q.state !== 'Sleep'); nightGlow.value += ((dark * (awake ? 1 : 0.16)) - nightGlow.value) * 0.03;
-    lerpC(SKY, h, sky); lerpC(HORIZON, h, hor); lerpC(SUN, h, sunC); dome.uniforms.a.value.copy(sky); dome.uniforms.b.value.copy(hor); dome.uniforms.sc.value.copy(sunC); if (scene.fog) (scene.fog as THREE.Fog).color.copy(hor);
-    const s = sun.current; if (s) { const x = Math.cos(k * Math.PI) * 15, y = 5 + el * 14, z = 13; s.position.set(x, y, z); s.color.copy(sunC); s.intensity = day ? 1.1 + Math.pow(Math.max(0, el), 0.6) * 4.2 : 1.25; dome.uniforms.s.value.set(x, y * (day ? 0.85 : 1), z).normalize(); }
-    if (hemi.current) { hemi.current.color.copy(hor).lerp(tmp.set('#fff6e8'), 0.55).lerp(tmp.set('#5f78c4'), dark * 0.85); hemi.current.groundColor.set('#c9a37c').lerp(tmp.set('#2b3260'), dark); hemi.current.intensity = 0.86 - dark * 0.42; } if (amb.current) { amb.current.color.set('#ffeeda').lerp(tmp.set('#7f92d6'), dark); amb.current.intensity = 0.3 - dark * 0.08; } scene.environmentIntensity = 0.44 - dark * 0.37;
+    at(C.sky, h, U.a.value); at(C.horizon, h, U.b.value); at(C.sun, h, U.sc.value); if (rich) at(film.middle, h, U.m.value); U.t.value = world.clock; U.dark.value = dark; if (scene.fog) (scene.fog as THREE.Fog).color.copy(U.b.value);
+    const s = sun.current; if (s) {
+      // The film sun stays lower, so its light reaches further across the floor.
+      const x = Math.cos(k * Math.PI) * 15, y = rich ? (day ? 3.4 + el * 15.6 : 7 + el * 9) : 5 + el * 14, z = 13; s.position.set(x, y, z); s.color.copy(U.sc.value); s.shadow.radius = soft; s.shadow.autoUpdate = every < 2; if (frame.current++ % every === 0) s.shadow.needsUpdate = true;
+      s.intensity = !day ? (rich ? 1.05 : 1.25) : rich ? Math.min(1, el * 5) * (7.6 - 3 * THREE.MathUtils.smoothstep(el, 0.3, 0.8)) : 1.1 + Math.pow(Math.max(0, el), 0.6) * 4.2; U.s.value.set(x, y * (day ? 0.85 : 1), z).normalize(); sunDirection.set(x + 0.3, y, z - 3).normalize();
+    }
+    if (rich) {
+      // A warm sun against cool sky light, with a warm bounce from the ground. Low sun deepens the shade.
+      const soften = day ? 0.72 + 0.28 * THREE.MathUtils.smoothstep(el, 0.25, 0.7) : 1;
+      if (hemi.current) { at(film.fill, h, hemi.current.color); hemi.current.groundColor.set('#d8b592').lerp(tmp.set('#2b3260'), dark); hemi.current.intensity = (0.72 - dark * 0.34) * soften; } if (amb.current) { amb.current.color.set('#ffe9d2').lerp(tmp.set('#7f92d6'), dark); amb.current.intensity = 0.14 + dark * 0.05; }
+      scene.environmentIntensity = (0.62 - dark * 0.5) * soften;
+      // Low sun warms the whole window side of a room.
+      const low = day ? Math.max(0, 1 - el * 1.25) : 0; indoor.corner.set('#fff0e2').lerp(tmp.set('#ffe0c0'), dark).multiplyScalar(0.66 + dark * 0.3); indoor.window.set('#ffffff').lerp(U.sc.value, low * 0.55).multiplyScalar(1.62 - dark * 0.5);
+    } else {
+      if (hemi.current) { hemi.current.color.copy(U.b.value).lerp(tmp.set('#fff6e8'), 0.55).lerp(tmp.set('#5f78c4'), dark * 0.85); hemi.current.groundColor.set('#c9a37c').lerp(tmp.set('#2b3260'), dark); hemi.current.intensity = 0.86 - dark * 0.42; } if (amb.current) { amb.current.color.set('#ffeeda').lerp(tmp.set('#7f92d6'), dark); amb.current.intensity = 0.3 - dark * 0.08; }
+      scene.environmentIntensity = 0.44 - dark * 0.37;
+    }
     if (stars.current) { (stars.current.material as THREE.PointsMaterial).opacity = dark * 0.9; stars.current.visible = dark > 0.05; }
   });
   return (<>
     <mesh material={dome} renderOrder={-10}><sphereGeometry args={[95, 32, 20]} /></mesh>
     <points ref={stars} geometry={starGeo}><pointsMaterial color="#ffffff" size={0.42} transparent opacity={0} fog={false} depthWrite={false} /></points>
     <hemisphereLight ref={hemi} /><ambientLight ref={amb} color="#ffeeda" /><primitive object={target} position={[-0.3, 0, 3]} />
-    <directionalLight key={`${shadows}${shadowSize}`} ref={sun} target={target} castShadow={shadows} shadow-mapSize={[shadowSize, shadowSize]} shadow-bias={-0.0004} shadow-normalBias={0.03} shadow-camera-left={-14} shadow-camera-right={14} shadow-camera-top={13} shadow-camera-bottom={-13} shadow-camera-near={0.5} shadow-camera-far={52} />
+    <directionalLight key={`${shadows}${shadowSize}`} ref={sun} target={target} castShadow={shadows} shadow-mapSize={[shadowSize, shadowSize]} shadow-bias={-0.0004} shadow-normalBias={0.03} shadow-camera-left={-SUN.w / 2} shadow-camera-right={SUN.w / 2} shadow-camera-top={SUN.h / 2} shadow-camera-bottom={-SUN.h / 2} shadow-camera-near={SUN.near} shadow-camera-far={SUN.far} />
     <fog attach="fog" args={['#cdeaff', 34, 92]} />
   </>);
 }
