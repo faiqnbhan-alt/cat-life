@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { COATS, type CatConfig, type CoatId } from '../config/cats';
-import { buildSurface, makeSkeleton, mix3, rgb, wobble, type BoneDef, type P3, type Prim } from '../characters/sdf';
+import { ready } from '../characters/models';
+import { buildSurface, makeSkeleton, paintSurface, mix3, rgb, wobble, type BoneDef, type P3, type Prim } from '../characters/sdf';
 
 export const B = { root: 0, hips: 1, spine: 2, chest: 3, neck: 4, head: 5, earL: 6, earR: 7, t1: 8, t2: 9, t3: 10, t4: 11, t5: 12, flU: 13, flL: 14, flP: 15, frU: 16, frL: 17, frP: 18, hlU: 19, hlL: 20, hlP: 21, hrU: 22, hrL: 23, hrP: 24 } as const;
 const leg = (n: string, sx: number, hind: boolean, p: number, i: number): BoneDef[] => hind
@@ -77,9 +78,6 @@ export function coatColor(id: CoatId): (p: P3, n: P3, tag: string) => [number, n
 
 export interface CatRig { bones: THREE.Bone[]; skeleton: THREE.Skeleton; root: THREE.Bone; base: THREE.BufferGeometry }
 export function buildCat(c: CatConfig, coat: CoatId): CatRig {
-  const s = makeSkeleton(CAT_BONES);
-  return { ...s, base: buildSurface(prims(c), { cell: 0.0105, blend: 0.026, skinSoft: 0.0085, color: coatColor(coat) }) };
-}
-export function recolor(geo: THREE.BufferGeometry, coat: CoatId, c: CatConfig): void {
-  const fresh = buildSurface(prims(c), { cell: 0.0105, blend: 0.026, skinSoft: 0.0085, color: coatColor(coat) }); (geo.attributes.color as THREE.BufferAttribute).copyArray(fresh.attributes.color.array as Float32Array); geo.attributes.color.needsUpdate = true;
+  const done = ready(`cat.${c.id}`), color = coatColor(coat);
+  return { ...makeSkeleton(CAT_BONES), base: done ? paintSurface(done, color) : buildSurface(prims(c), { cell: 0.0105, blend: 0.026, skinSoft: 0.0085, color }) };
 }

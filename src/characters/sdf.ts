@@ -61,7 +61,7 @@ export function buildSurface(prims: Prim[], o: SurfaceOptions): THREE.BufferGeom
     if (s !== v[at(x, y + 1, z)] < 0) quad(id[at(x - 1, y, z - 1)], id[at(x, y, z - 1)], id[at(x - 1, y, z)], id[at(x, y, z)], s);
     if (s !== v[at(x, y, z + 1)] < 0) quad(id[at(x - 1, y - 1, z)], id[at(x, y - 1, z)], id[at(x - 1, y, z)], id[at(x, y, z)], !s);
   }
-  const N = pos.length / 3, nor = new Float32Array(N * 3), col = new Float32Array(N * 3), fur = new Float32Array(N), si = new Uint16Array(N * 4), sw = new Float32Array(N * 4), e = c * 0.35;
+  const N = pos.length / 3, nor = new Float32Array(N * 3), col = new Float32Array(N * 3), fur = new Float32Array(N), si = new Uint16Array(N * 4), sw = new Float32Array(N * 4), e = c * 0.35, names = [...new Set(solid.map((p) => p.tag))], of = new Uint8Array(N);
   const maxBone = Math.max(...prims.map((p) => p.bone)) + 1, bw = new Float32Array(maxBone);
   for (let i = 0; i < N; i++) {
     let x = pos[i * 3], y = pos[i * 3 + 1], z = pos[i * 3 + 2], gx = 0, gy = 0, gz = 0;
@@ -75,11 +75,16 @@ export function buildSurface(prims: Prim[], o: SurfaceOptions): THREE.BufferGeom
     fur[i] = fs / (ft || 1); let sum = 0;
     for (let q = 0; q < 4; q++) { let b = 0; for (let j = 1; j < maxBone; j++) if (bw[j] > bw[b]) b = j; si[i * 4 + q] = b; sw[i * 4 + q] = bw[b]; sum += bw[b]; bw[b] = 0; }
     for (let q = 0; q < 4; q++) sw[i * 4 + q] /= sum;
-    col.set(o.color([x, y, z], [gx, gy, gz], best.tag), i * 3);
+    col.set(o.color([x, y, z], [gx, gy, gz], best.tag), i * 3); of[i] = names.indexOf(best.tag);
   }
   const g = new THREE.BufferGeometry(); g.setIndex(idx);
-  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('fur', new THREE.BufferAttribute(fur, 1)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4));
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('fur', new THREE.BufferAttribute(fur, 1)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); g.userData.tags = { names, of };
   return g;
+}
+/** Paints a finished body again, without sculpting it again. */
+export function paintSurface(g: THREE.BufferGeometry, color: SurfaceOptions['color']): THREE.BufferGeometry {
+  const { names, of } = g.userData.tags as { names: string[]; of: Uint8Array }, p = g.attributes.position.array, n = g.attributes.normal.array, c = g.attributes.color as THREE.BufferAttribute;
+  for (let i = 0; i < of.length; i++) (c.array as Float32Array).set(color([p[i * 3], p[i * 3 + 1], p[i * 3 + 2]], [n[i * 3], n[i * 3 + 1], n[i * 3 + 2]], names[of[i]]), i * 3); c.needsUpdate = true; return g;
 }
 export const rgb = (hex: string): [number, number, number] => { const c = new THREE.Color(hex); return [c.r, c.g, c.b]; };
 export const mix3 = (a: readonly number[], b: readonly number[], t: number): [number, number, number] => { const k = Math.max(0, Math.min(1, t)); return [a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k]; };

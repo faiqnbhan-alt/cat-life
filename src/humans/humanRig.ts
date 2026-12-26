@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import type { HumanConfig, HumanLook } from '../config/humans';
+import { LOOKS, type HumanConfig, type HumanLook } from '../config/humans';
+import { ready } from '../characters/models';
 import { buildSurface, makeSkeleton, mix3, rgb, type BoneDef, type P3, type Prim } from '../characters/sdf';
 
 export const H = { root: 0, hips: 1, spine: 2, chest: 3, neck: 4, head: 5, aL: 6, eL: 7, hL: 8, aR: 9, eR: 10, hR: 11, tL: 12, kL: 13, fL: 14, tR: 15, kR: 16, fR: 17 } as const;
@@ -19,6 +20,7 @@ const flatCol = (hex: string): Col => { const c = rgb(hex); return () => c; };
 
 export interface HumanModel { bones: THREE.Bone[]; skeleton: THREE.Skeleton; root: THREE.Bone; body: THREE.BufferGeometry; shirt: THREE.BufferGeometry; scarf: THREE.BufferGeometry | null }
 export function buildHuman(cfg: HumanConfig, L: HumanLook): HumanModel {
+  const key = `human.${cfg.id}.${Object.entries(LOOKS).find(([, l]) => l === L)?.[0]}`, done = ready(`${key}.body`), doneShirt = ready(`${key}.shirt`); if (done && doneShirt) return { ...makeSkeleton(HUMAN_BONES), body: done, shirt: doneShirt, scarf: ready(`${key}.scarf`) };
   const w = cfg.build, parts: THREE.BufferGeometry[] = [];
   const cap = (bone: number, a: P3, b: P3, ra: number, rb = ra, tag = '', flat?: number): Prim => ({ bone, tag, a, b, ra, rb, flat }), ell = (bone: number, a: P3, r: P3, tag = '', pitch = 0): Prim => ({ bone, tag, a, r, pitch });
   const make = (prims: Prim[], color: Col, cell = 0.017, blend = 0.03, soft = 0.022): void => { parts.push(buildSurface(prims, { cell, blend, skinSoft: soft, color })); };
@@ -59,7 +61,7 @@ export function buildHuman(cfg: HumanConfig, L: HumanLook): HumanModel {
     ...sides.map((s) => ell(s > 0 ? H.aL : H.aR, [s * 0.172, 1.285, 0], [0.066, 0.095, 0.085])), { ...ell(H.head, [0, 1.533, 0.13], [0.0735, 0.083, 0.085]), cut: true }, { ...ell(H.head, HEAD, [0.1055, 0.1235, 0.1135]), cut: true },
   ], { cell: 0.0125, blend: 0.035, skinSoft: 0.032, color: flatCol(L.scarf === 'floral' ? '#ffffff' : '#25252a') });
 
-  const body = mergeGeometries(parts) as THREE.BufferGeometry; parts.forEach((g) => g.dispose());
+  const body = mergeGeometries(parts) as THREE.BufferGeometry; parts.forEach((g) => g.dispose()); for (const g of [body, shirt, scarf]) if (g) g.userData = {}; // people keep their colours, so no tags
   return { ...makeSkeleton(HUMAN_BONES), body, scarf, shirt };
 }
 

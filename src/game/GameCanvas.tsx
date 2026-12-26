@@ -1,7 +1,7 @@
 import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { Bloom, EffectComposer, N8AO, ToneMapping } from '@react-three/postprocessing';
-import { ToneMappingMode } from 'postprocessing';
+import { ToneMappingMode, type EffectComposer as Composer } from 'postprocessing';
 import * as THREE from 'three';
 import { QUALITY } from '../config/quality';
 import { CATS } from '../config/cats';
@@ -21,7 +21,11 @@ import { attachInput, readMovement } from './input';
 import { step } from './sim';
 import { syncHud, useGame, world } from './store';
 import { CAT_IDS, HUMAN_IDS } from './types';
+import { opened, progress } from '../ui/boot';
 
+/** Builds the house a piece at a time, so the page can draw its progress in between. */
+const PIECES = 6;
+function usePieces(): number { const [n, set] = useState(0); useEffect(() => { progress(0.3 + (n / PIECES) * 0.5); if (n >= PIECES) return; let id = requestAnimationFrame(() => { id = requestAnimationFrame(() => set(n + 1)); }); return () => cancelAnimationFrame(id); }, [n]); return n; }
 const paused = (): boolean => { const s = useGame.getState(); return s.started && s.screen !== 'playing' && s.screen !== 'characters'; };
 /** Runs the simulation once per frame, before anything is drawn. */
 function Loop() {
@@ -33,11 +37,16 @@ function Loop() {
   }, -10);
   return null;
 }
+/** The screen effects have shaders of their own, tucked away inside each pass. */
+function passScene(c: Composer | null): THREE.Scene { const s = new THREE.Scene(), g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)), seen = new Set<unknown>(); for (const p of c?.passes ?? []) for (const v of Object.values(p) as ({ material?: unknown } | null)[]) for (const m of [v, v?.material]) if (m instanceof THREE.Material && !seen.has(m)) { seen.add(m); s.add(new THREE.Mesh(g, m)); } return s; }
 /** Holds the loading screen until shaders are compiled and a few frames are drawn. */
-function Ready({ go }: { go: () => void }) {
+function Ready({ go, fx, composer }: { go: () => void; fx: boolean; composer: { current: Composer | null } }) {
   const n = useRef(0), { gl, scene, camera } = useThree();
-  useEffect(() => { let on = true; const start = (): void => { if (on) go(); }; scene.updateMatrixWorld(true); gl.compileAsync(scene, camera).then(start, start); return () => { on = false; }; }, [gl, scene, camera, go]);
-  useFrame(() => { if (++n.current === 8 && !useGame.getState().ready) useGame.setState({ ready: true, screen: 'menu' }); }); return null;
+  useEffect(() => { let on = true; const start = (): void => { progress(0.95); if (on) go(); }; scene.updateMatrixWorld(true); performance.mark('built'); progress(0.8);
+    // Shaders depend on where the picture goes. With effects on, that is a buffer, not the screen.
+    const to = fx ? new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }) : null, tone = gl.toneMapping; if (fx) gl.toneMapping = THREE.NoToneMapping; gl.setRenderTarget(to); const done = Promise.all([gl.compileAsync(scene, camera), fx && gl.compileAsync(passScene(composer.current), camera)]); gl.setRenderTarget(null); gl.toneMapping = tone;
+    done.then(start, start).finally(() => { performance.mark(`compiled ${gl.info.programs?.length}`); to?.dispose(); }); return () => { on = false; }; }, [gl, scene, camera, go, fx, composer]);
+  useFrame(() => { if (++n.current === 8 && !useGame.getState().ready) { performance.mark(`ready ${gl.info.programs?.length}`); opened(); useGame.setState({ ready: true, screen: 'menu' }); } }); return null;
 }
 function PauseGate({ propIds, far, rate }: { propIds: string; far: number; rate: number }) { const p = useGame((s) => s.started && s.screen !== 'playing' && s.screen !== 'characters'); return <PhysicsWorld world={world} paused={p} propIds={propIds} far={far} rate={rate} />; }
 
@@ -47,19 +56,20 @@ export function GameCanvas() {
   useEffect(() => setAnisotropy(Q.aniso), [Q.aniso]);
   const p = world.progress, looks = useMemo(() => ({ coats: { ...p.coats }, looks: { ...p.looks }, worn: structuredClone(p.equipped) }), [p, version]); // eslint-disable-line react-hooks/exhaustive-deps
   const fx = Q.ao || Q.bloom, [live, setLive] = useState(false), go = useCallback(() => setLive(true), []);
+  const n = usePieces(), composer = useRef<Composer | null>(null);
   return (
     <div ref={wrap} className="stage">
       <Canvas frameloop={live ? 'always' : 'never'} shadows={Q.shadows ? { type: THREE.PCFShadowMap } : false} dpr={[0.6, Q.dpr]} camera={{ fov: 55, near: 0.06, far: 130, position: [-1.2, 1.3, 4.6] }} gl={{ antialias: !fx, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }} onCreated={({ gl }) => { gl.domElement.tabIndex = -1; }}>
         <Loop /><CameraRig />
         <Suspense fallback={null}>
           <Daylight world={world} shadows={Q.shadows} shadowSize={Q.shadowSize} />
-          <HouseView world={world} reflections={Q.reflections} lamps={Q.lampShadows} /><Outdoors world={world} grass={Q.grass} /><LivingDetails world={world} /><PawTrail world={world} />
-          <PauseGate propIds={propIds} far={Q.far} rate={Q.physics} />
-          {CAT_IDS.map((id) => <CatView key={id} world={world} id={id} coat={looks.coats[id] ?? CATS[id].coat} shells={Q.furShells} worn={looks.worn[id] ?? {}} />)}
-          {HUMAN_IDS.map((id) => <HumanView key={id} world={world} id={id} look={looks.looks[id] ?? HUMANS[id].look} />)}
-          <Ready go={go} />
+          {n > 0 && <HouseView world={world} reflections={Q.reflections} lamps={Q.lampShadows} />}{n > 1 && <Outdoors world={world} grass={Q.grass} />}{n > 2 && <><LivingDetails world={world} /><PawTrail world={world} /></>}
+          {n > 2 && <PauseGate propIds={propIds} far={Q.far} rate={Q.physics} />}
+          {n > 3 && CAT_IDS.map((id) => <CatView key={id} world={world} id={id} coat={looks.coats[id] ?? CATS[id].coat} shells={Q.furShells} worn={looks.worn[id] ?? {}} />)}
+          {n > 4 && HUMAN_IDS.map((id) => <HumanView key={id} world={world} id={id} look={looks.looks[id] ?? HUMANS[id].look} />)}
+          {n >= PIECES && <Ready go={go} fx={fx} composer={composer} />}
         </Suspense>
-        {fx && <EffectComposer key={q} multisampling={q === 'ultra' ? 8 : 4}>{[<N8AO key="ao" aoRadius={0.55} distanceFalloff={0.6} intensity={3} quality={q === 'ultra' ? 'high' : 'performance'} halfRes={q !== 'ultra'} color="#2a1a22" />, ...(Q.bloom ? [<Bloom key="b" mipmapBlur intensity={0.35} luminanceThreshold={1.05} luminanceSmoothing={0.25} />] : []), <ToneMapping key="t" mode={ToneMappingMode.ACES_FILMIC} />]}</EffectComposer>}
+        {fx && <EffectComposer ref={composer} key={q} multisampling={q === 'ultra' ? 8 : 4}>{[<N8AO key="ao" aoRadius={0.55} distanceFalloff={0.6} intensity={3} quality={q === 'ultra' ? 'high' : 'performance'} halfRes={q !== 'ultra'} color="#2a1a22" />, ...(Q.bloom ? [<Bloom key="b" mipmapBlur intensity={0.35} luminanceThreshold={1.05} luminanceSmoothing={0.25} />] : []), <ToneMapping key="t" mode={ToneMappingMode.ACES_FILMIC} />]}</EffectComposer>}
       </Canvas>
     </div>
   );
