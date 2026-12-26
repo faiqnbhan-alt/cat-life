@@ -51,5 +51,5 @@ export function inPicture(w: World, camera: THREE.Camera): string[] {
 /** Counts the picture and returns what is new in it. */
 export function takePhoto(w: World, camera: THREE.Camera): string[] { const all = inPicture(w, camera), have = w.progress.sets.photos ?? [], fresh = all.filter((s) => !have.includes(s)); w.bus.emit('photo', { subjects: all }); return fresh; }
 export const keepPhoto = (w: World, all: string[]): number => all.filter((s) => collect(w.progress, 'photos', s)).length;
-export const caption = (w: World): string => t('{cat} in the {room}, day {n}', { cat: CATS[w.player].name, room: t(ROOM_BY_ID[w.cat.room].name).toLowerCase(), n: w.day });
+export const caption = (w: World): string => t('{cat} in the {room}, day {n}', { cat: CATS[w.player].name, room: ROOM_BY_ID[w.cat.room].name.toLowerCase(), n: w.day });
 export const fileName = (w: World): string => `cat-life-${w.player}-day-${w.day}-${Math.floor(w.minutes / 60) % 24}-${String(Math.floor(w.minutes % 60)).padStart(2, '0')}.jpg`;

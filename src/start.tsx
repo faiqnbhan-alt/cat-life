@@ -1,3 +1,4 @@
+import { loadLang, t } from './i18n';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { App } from './App';
@@ -16,9 +17,9 @@ class Guard extends Component<{ children: ReactNode }, { error: Error | null }> 
   state = { error: null as Error | null };
   static getDerivedStateFromError(error: Error): { error: Error } { return { error }; }
   componentDidCatch(e: Error, i: ErrorInfo): void { opened(); console.error('The game stopped', e, i.componentStack); }
-  render(): ReactNode { return this.state.error ? <div className="crash"><h1>The game stopped</h1><p>{/webgl/i.test(this.state.error.message) ? 'This browser could not start 3D graphics. Turn on hardware acceleration in its settings, then reload.' : 'Your last autosave is safe. Reload to carry on from it.'}</p><button onClick={() => location.reload()}>Reload</button></div> : this.props.children; }
+  render(): ReactNode { return this.state.error ? <div className="crash"><h1>{t('The game stopped')}</h1><p>{t(/webgl/i.test(this.state.error.message) ? 'This browser could not start 3D graphics. Turn on hardware acceleration in its settings, then reload.' : 'Your last autosave is safe. Reload to carry on from it.')}</p><button onClick={() => location.reload()}>{t('Reload')}</button></div> : this.props.children; }
 }
-export function start(): void { createRoot(document.getElementById('root') as HTMLElement).render(<Guard><App /></Guard>); }
+export async function start(): Promise<void> { await loadLang(useGame.getState().settings.lang).catch(() => undefined); createRoot(document.getElementById('root') as HTMLElement).render(<Guard><App /></Guard>); }
 
 /** Test hook. Only present in development, or with ?debug in the address. */
 if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) (window as unknown as Record<string, unknown>).__cat = { world, useGame, sim, cats, fireEvent, startHideSeek, audio, cam, makeActivity, assign };

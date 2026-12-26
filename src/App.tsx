@@ -5,6 +5,7 @@ import { CAT_IDS, HUMAN_IDS } from './game/types';
 import { bubbleEls } from './ui/bubbles';
 import { Hud } from './ui/Hud';
 import { Icon } from './ui/Icon';
+import { t } from './i18n';
 import { Help } from './ui/Help';
 import { Photo } from './ui/Photo';
 import { Touch } from './ui/Touch';
@@ -13,13 +14,13 @@ import { Achievements, Characters, Collection, Inventory, Missions, Stats } from
 
 function CatBubble({ id }: { id: string }) { const [icon, set] = useState('heart'), ref = useRef<HTMLDivElement>(null); useEffect(() => { const el = ref.current; bubbleEls[id] = el; const f = (e: Event): void => set((e as CustomEvent<string>).detail); el?.addEventListener('bubble', f); return () => { el?.removeEventListener('bubble', f); bubbleEls[id] = null; }; }, [id]); return <div ref={ref} className="emote"><Icon name={icon} size={20} /></div>; }
 const Bubbles = () => <div className="bubbles" aria-hidden="true">{HUMAN_IDS.map((h) => <div key={h} className="say" ref={(e) => { bubbleEls[h] = e; }} />)}{CAT_IDS.map((c) => <CatBubble key={c} id={c} />)}</div>;
-const Toasts = ({ list }: { list: Toast[] }) => <div className="toasts" role="status" aria-live="polite">{list.map((t) => <div key={t.id} className={`toast ${t.kind}`}><Icon name={t.icon ?? 'paw'} size={22} /><div><b>{t.title}</b>{t.text && <span>{t.text}</span>}</div></div>)}</div>;
+const Toasts = ({ list }: { list: Toast[] }) => <div className="toasts" role="status" aria-live="polite">{list.map((q) => <div key={q.id} className={`toast ${q.kind}`}><Icon name={q.icon ?? 'paw'} size={22} /><div><b>{t(q.title)}</b>{q.text && <span>{t(q.text)}</span>}</div></div>)}</div>;
 
 export function App() {
-  const screen = useGame((s) => s.screen), started = useGame((s) => s.started), toasts = useGame((s) => s.toasts), k = useGame((s) => s.settings.textScale), calm = useGame((s) => s.settings.reducedMotion), pad = useGame((s) => s.device !== 'keys');
+  const screen = useGame((s) => s.screen), started = useGame((s) => s.started), toasts = useGame((s) => s.toasts), k = useGame((s) => s.settings.textScale), lang = useGame((s) => s.settings.lang), calm = useGame((s) => s.settings.reducedMotion), pad = useGame((s) => s.device !== 'keys');
   useEffect(() => { document.documentElement.style.setProperty('--k', String(k)); }, [k]);
   // Keep the keyboard on the game, not the browser's focus ring.
   useEffect(() => { if (screen === 'playing') (document.activeElement as HTMLElement | null)?.blur(); }, [screen]);
   const panel = { menu: <MainMenu />, newgame: <NewGame />, help: <Help />, paused: <PauseMenu />, saves: <Saves />, settings: <SettingsScreen />, credits: <Credits />, achievements: <Achievements />, collection: <Collection />, inventory: <Inventory />, stats: <Stats />, missions: <Missions />, characters: <Characters />, photo: <Photo /> } as Record<string, React.ReactNode>;
-  return <div className={`app ${calm ? 'calm' : ''} ${pad ? 'by-pad' : ''} on-${screen}`}><GameCanvas /><Bubbles />{started && screen === 'playing' && <><Hud /><Touch /><HideSeekResult /></>}{panel[screen]}<Toasts list={toasts} /></div>;
+  return <div data-lang={lang} className={`app ${calm ? 'calm' : ''} ${pad ? 'by-pad' : ''} on-${screen}`}><GameCanvas /><Bubbles />{started && screen === 'playing' && <><Hud /><Touch /><HideSeekResult /></>}{panel[screen]}<Toasts list={toasts} /></div>;
 }

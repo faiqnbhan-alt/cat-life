@@ -13,6 +13,7 @@ import { CATS } from '../config/cats';
 import { SKILLS } from '../config/skills';
 import { collect } from '../progression/progress';
 import { createWorld, switchCat } from './sim';
+import { LANGS, type Lang } from '../i18n';
 import { FINISHED, STEPS, Tutorial } from './tutorial';
 import type { CatId, GameScreen } from './types';
 
@@ -20,10 +21,10 @@ import type { CatId, GameScreen } from './types';
 export const world = createWorld();
 wireAudio(world);
 
-export interface Settings { quality: QualityId; master: number; sfx: number; ambience: number; music: number; sensitivity: number; invertY: boolean; bubbles: boolean; reducedMotion: boolean; fps: boolean; touch: 'auto' | 'on' | 'off'; textScale: number; /** The camera drifts behind the cat by itself. */ follow: boolean }
+export interface Settings { quality: QualityId; master: number; sfx: number; ambience: number; music: number; sensitivity: number; invertY: boolean; bubbles: boolean; reducedMotion: boolean; fps: boolean; touch: 'auto' | 'on' | 'off'; textScale: number; /** The camera drifts behind the cat by itself. */ follow: boolean; lang: Lang }
 const phone = typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches;
-const DEFAULTS: Settings = { quality: phone ? 'low' : 'high', master: 0.8, sfx: 0.9, ambience: 0.6, music: 0.35, sensitivity: 1, invertY: false, bubbles: true, reducedMotion: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches, fps: false, touch: 'auto', textScale: 1, follow: true };
-function loadSettings(): Settings { try { const v = JSON.parse(localStorage.getItem('cat-life.settings') ?? '{}'); const s = { ...DEFAULTS }; for (const k of Object.keys(DEFAULTS) as (keyof Settings)[]) if (typeof v[k] === typeof DEFAULTS[k]) (s as Record<string, unknown>)[k] = v[k]; if (!['low', 'medium', 'high', 'ultra'].includes(s.quality)) s.quality = DEFAULTS.quality; return s; } catch { return { ...DEFAULTS }; } }
+const DEFAULTS: Settings = { quality: phone ? 'low' : 'high', master: 0.8, sfx: 0.9, ambience: 0.6, music: 0.35, sensitivity: 1, invertY: false, bubbles: true, reducedMotion: typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches, fps: false, touch: 'auto', textScale: 1, follow: true, lang: typeof navigator !== 'undefined' && /^ms\b/i.test(navigator.language) ? 'ms' : 'en' };
+function loadSettings(): Settings { try { const v = JSON.parse(localStorage.getItem('cat-life.settings') ?? '{}'); const s = { ...DEFAULTS }; for (const k of Object.keys(DEFAULTS) as (keyof Settings)[]) if (typeof v[k] === typeof DEFAULTS[k]) (s as Record<string, unknown>)[k] = v[k]; if (!['low', 'medium', 'high', 'ultra'].includes(s.quality)) s.quality = DEFAULTS.quality; if (!LANGS.some((l) => l.id === s.lang)) s.lang = DEFAULTS.lang; return s; } catch { return { ...DEFAULTS }; } }
 
 export interface Toast { id: number; kind: 'exp' | 'notice' | 'event' | 'achievement' | 'mission' | 'unlock' | 'level'; title: string; text?: string; icon?: string; until: number }
 export interface GameStore {

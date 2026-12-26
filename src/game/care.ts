@@ -1,7 +1,6 @@
 import { NEEDS } from '../config/balance';
 import { CATS } from '../config/cats';
 import { PROPS } from '../config/props';
-import { t } from '../i18n';
 import { guideTo } from './guide';
 import { clamp, dist2, type Cat, type World } from './world';
 import { HUMAN_IDS, NEED_IDS, type NeedId, type Spot, type V3 } from './types';
@@ -70,7 +69,7 @@ export function stepCare(w: World, dt: number): void {
   for (const n of NEED_IDS) {
     const v = c.needs[n], was = told[n] ?? 0; if (v > NEEDS[n].low + CARE.forgive) told[n] = 0;
     const now = urgent(c, n) ? 2 : v <= NEEDS[n].low ? 1 : 0; if (now <= was) continue; told[n] = now;
-    w.bus.emit('notice', { text: t(SAY[n][now - 1], { cat: CATS[c.id].name }), icon: ICON[n] }); if (now === 2) { w.emote(c, ICON[n], 3); if (!w.guide) leadTo(w, n); }
+    w.bus.emit('notice', { text: SAY[n][now - 1].replace('{cat}', CATS[c.id].name), icon: ICON[n] }); if (now === 2) { w.emote(c, ICON[n], 3); if (!w.guide) leadTo(w, n); }
   }
   // Still urgent: the cat says so itself, which also brings somebody to an empty bowl.
   if ((urgent(c, 'hunger') || urgent(c, 'thirst')) && !c.action && c.grounded && w.cooled(c, 'beg')) { if (c.cool.beg !== undefined) { c.oneShot = { anim: 'meow', until: w.clock + 0.75 }; w.emote(c, urgent(c, 'hunger') ? 'fish' : 'drop'); w.bus.emit('meow', { cat: c.id, player: true, pos: c.pos }); } w.setCool(c, 'beg', CARE.again); }

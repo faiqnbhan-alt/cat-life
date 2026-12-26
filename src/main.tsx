@@ -9,6 +9,6 @@ progress(0.1);
 void (async () => {
   try {
     const models = import('./characters/models').then((m) => (link ? m.fetchModels(link.href) : undefined)), game = import('./start').then((g) => { progress(0.25); return g; });
-    await models; progress(0.2); (await game).start();
-  } catch (e) { console.error(e); bootFailed('The game could not be downloaded. Check your connection, then reload the page.'); }
+    await models; progress(0.2); await (await game).start();
+  } catch (e) { console.error(e); bootFailed(); }
 })();
