@@ -16,6 +16,7 @@ import { Icon } from './Icon';
 import { Portrait } from './Portrait';
 import { coatOf } from './Hud';
 import { Sheet } from './Sheet';
+import { WearIcon } from './WearIcon';
 
 const redraw = (): void => useGame.setState((s) => ({ version: s.version + 1 }));
 const Bar = ({ v, max = 100, label }: { v: number; max?: number; label: string }) => <span className="bar" role="meter" aria-label={label} aria-valuenow={Math.round(v)} aria-valuemin={0} aria-valuemax={max}><i style={{ transform: `scaleX(${Math.min(1, v / max)})` }} /></span>;
@@ -32,13 +33,13 @@ export function Collection() {
     {grid('Golden fish biscuits', got.size, COLLECTIBLES.length, <ul className="chips">{COLLECTIBLES.map((c) => <li key={c.id} className={got.has(c.id) ? 'got' : ''}><Icon name="fish" size={16} />{got.has(c.id) ? 'Found' : c.hint}</li>)}</ul>)}
     {grid('Toys', BASE_TOYS.filter((t) => toys.has(t)).length, BASE_TOYS.length, <ul className="chips">{BASE_TOYS.map((t) => <li key={t} className={toys.has(t) ? 'got' : ''}><Icon name="ball" size={16} />{toys.has(t) ? PROPS[t].name : 'Undiscovered'}</li>)}</ul>)}
     {grid('Rooms', rooms.size, ROOMS.length, <ul className="chips">{ROOMS.map((r) => <li key={r.id} className={rooms.has(r.id) ? 'got' : ''}><Icon name={rooms.has(r.id) ? 'check' : 'dot'} size={14} />{r.name}</li>)}</ul>)}
-    {grid('Hiding places', spots.filter((s) => hid.has(s.id)).length, spots.length, <ul className="chips">{spots.map((s) => <li key={s.id} className={hid.has(s.id) ? 'got' : ''}><Icon name="box" size={16} />{hid.has(s.id) ? s.label : `Somewhere in the ${ROOMS.find((r) => r.id === s.room)?.name.toLowerCase()}`}</li>)}</ul>)}
+    {grid('Hiding places', spots.filter((s) => hid.has(s.id)).length, spots.length, <ul className="places">{ROOMS.map((r) => { const here = spots.filter((s) => s.room === r.id), n = here.filter((s) => hid.has(s.id)).length; return here.length > 0 && <li key={r.id} className={n === here.length ? 'got' : ''}><b>{r.name}</b><span className="dots" role="img" aria-label={`${n} of ${here.length}`}>{here.map((s) => <i key={s.id} className={hid.has(s.id) ? 'did' : ''} title={hid.has(s.id) ? s.label : undefined} />)}</span><em>{n} of {here.length}</em><small>{here.filter((s) => hid.has(s.id)).map((s) => s.label).join(', ')}</small></li>; })}</ul>)}
     {grid('Rare animations', rare.length, 3, <ul className="chips">{['Belly-up snooze', 'Tail chase', 'Tiny sneeze'].map((r) => <li key={r} className={rare.includes(r) ? 'got' : ''}><Icon name="star" size={16} />{rare.includes(r) ? r : 'Keep watching the cats'}</li>)}</ul>)}
   </Sheet>;
 }
 export function Inventory() {
   const p = world.progress, [id, setId] = useState<CatId>(world.player), eq = p.equipped[id]; const wear = (slot: Slot, item: string): void => { if (eq[slot] === item) delete eq[slot]; else eq[slot] = item; audio.play('ui'); redraw(); void saveNow('auto'); };
-  const cell = (it: (typeof ITEMS)[number]): React.ReactNode => { const has = owned(p, it.id), on = it.slot && eq[it.slot] === it.id; return <li key={it.id} className={has ? (on ? 'on' : '') : 'locked'}><button disabled={!has || it.kind !== 'wear'} aria-pressed={!!on} onClick={() => it.slot && wear(it.slot, it.id)}><Icon name={has ? (it.kind === 'toy' ? 'ball' : it.kind === 'perk' ? 'sparkle' : 'hanger') : 'lock'} size={20} /><b>{it.name}</b><span>{has ? it.note : it.from}</span>{it.kind === 'wear' && has && <em>{on ? 'Wearing' : 'Put on'}</em>}</button></li>; };
+  const cell = (it: (typeof ITEMS)[number]): React.ReactNode => { const has = owned(p, it.id), on = it.slot && eq[it.slot] === it.id; return <li key={it.id} className={has ? (on ? 'on' : '') : 'locked'}><button disabled={!has || it.kind !== 'wear'} aria-pressed={!!on} onClick={() => it.slot && wear(it.slot, it.id)}>{it.kind === 'wear' ? <WearIcon id={it.id} locked={!has} /> : <Icon name={has ? (it.kind === 'toy' ? 'ball' : 'sparkle') : 'lock'} size={20} />}<b>{it.name}</b><span>{has ? it.note : it.from}</span>{it.kind === 'wear' && has && <em>{on ? 'Wearing' : 'Put on'}</em>}</button></li>; };
   return <Sheet wide title="Wardrobe and toys" note={`${p.unlocked.length} of ${ITEMS.length} unlocked`}><CatTabs id={id} set={setId} /><h3>Things to wear</h3><ul className="items">{ITEMS.filter((i) => i.kind === 'wear').map(cell)}</ul><h3>Toys in the house</h3><ul className="items">{ITEMS.filter((i) => i.kind === 'toy').map(cell)}</ul><h3>New tricks</h3><ul className="items">{ITEMS.filter((i) => i.kind === 'perk').map(cell)}</ul></Sheet>;
 }
 const STATS: [string, string][] = [['meals', 'Meals eaten'], ['drinks', 'Drinks'], ['naps', 'Naps'], ['grooms', 'Grooming sessions'], ['scratches', 'Things scratched'], ['plays', 'Play sessions'], ['litter', 'Litter box visits'], ['messes', 'Messes made']];

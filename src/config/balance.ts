@@ -26,7 +26,7 @@ export const RECOVERY = {
 };
 
 export const EXP = {
-  eat: 5, drink: 3, sleep: 5, scratch: 10, knock: 8, room: 20, play: 5, hide: 15, hideWin: 30, human: 5,
+  eat: 5, drink: 3, sleep: 5, scratch: 10, knock: 8, room: 8, play: 5, hide: 15, hideWin: 30, human: 5,
   clean: 10, special: 50, groom: 2, social: 4, collectible: 25, break: 4,
 };
 /** Repeating the same activity inside `window` seconds pays less each time. */

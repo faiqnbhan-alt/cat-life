@@ -4,6 +4,7 @@ import { moveCat } from '../physics/collision';
 import { legsApart, poseOf } from '../physics/body';
 import { setAction } from '../interactions/catActions';
 import { hasPerk } from '../inventory/items';
+import { speedFactor } from './care';
 import { clamp, dist2, turnTo, type Cat, type World } from './world';
 
 /** Direct control of the player's cat. */
@@ -17,7 +18,7 @@ export function stepPlayer(w: World, c: Cat, dt: number): void {
   }
   c.crouch = inp.crouch || w.col.ceiling(c.pos.x, c.pos.z, MOVE.radius * 0.8, c.pos.y + 0.1) < c.pos.y + MOVE.height;
   const run = inp.run && !c.crouch && c.needs.energy > 3;
-  const top = (c.crouch ? MOVE.crouch : run ? MOVE.run : MOVE.walk) * CATS[c.id].speed * mag * (c.needs.energy < 12 ? 0.8 : 1) * (hasPerk(w.progress, 'zoom') && run ? 1.12 : 1);
+  const top = (c.crouch ? MOVE.crouch : run ? MOVE.run : MOVE.walk) * CATS[c.id].speed * mag * speedFactor(c) * (hasPerk(w.progress, 'zoom') && run ? 1.12 : 1);
   if (moving) c.speed += clamp(top - c.speed, -MOVE.accel * dt, MOVE.accel * (c.grounded ? 1 : 0.4) * dt); else c.speed = Math.max(0, c.speed - MOVE.accel * (c.grounded ? 1.3 : 0.25) * dt);
   if (moving) c.yaw = turnTo(c.yaw, Math.atan2(inp.x, inp.z), dt * MOVE.turn);
   if (inp.jump && c.grounded) { c.vy = hasPerk(w.progress, 'spring') ? MOVE.superJump : MOVE.jump; c.grounded = false; c.oneShot = null; w.need(c, 'energy', -0.15); w.bus.emit('jump', { cat: c.id, pos: c.pos }); }

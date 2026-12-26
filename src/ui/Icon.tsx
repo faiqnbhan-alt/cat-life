@@ -35,4 +35,4 @@ const P: Record<string, ReactNode> = {
   lock: <path d="M7 10V8a5 5 0 0 1 10 0v2h2v11H5V10zm2.600 0h4.800V8a2.400 2.400 0 0 0-4.800 0z" />,
   dot: <circle cx="12" cy="12" r="5" />,
 };
-export function Icon({ name, size = 18 }: { name: string; size?: number }) { return <svg className="icon" width={size} height={size} viewBox="0 0 24 24" aria-hidden="true">{P[name] ?? P.paw}</svg>; }
+export function Icon({ name, size = 18 }: { name: string; size?: number }) { return <svg className="icon" style={{ width: `${size / 16}rem`, height: `${size / 16}rem` }} viewBox="0 0 24 24" aria-hidden="true">{P[name] ?? P.paw}</svg>; }

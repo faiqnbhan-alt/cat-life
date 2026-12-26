@@ -4,7 +4,7 @@ import type { CatId } from '../game/types';
 export function Portrait({ id, coat, size = 72, sleepy = false }: { id: CatId; coat: CoatId; size?: number; sleepy?: boolean }) {
   const c = COATS[coat], full = c.pattern === 'tabby', face = full ? c.dark : c.light;
   return (
-    <svg className="portrait" width={size} height={size} viewBox="0 0 100 100" role="img" aria-label={`${CATS[id].name}, ${c.name}`}>
+    <svg className="portrait" style={{ width: `${size / 16}rem`, height: `${size / 16}rem` }} viewBox="0 0 100 100" role="img" aria-label={`${CATS[id].name}, ${c.name}`}>
       <path d="M18 14l24 18H18zM82 14L58 32h24z" fill={c.pattern === 'calico' ? c.accent : c.dark} stroke={c.dark} strokeWidth="6" strokeLinejoin="round" /><path d="M23 21l12 11H24zM77 21L65 32h11z" fill={c.skin} />
       <ellipse cx="50" cy="55" rx="38" ry="33" fill={face} />
       {c.pattern === 'mask' && <path d="M12 58C10 36 26 22 50 22s40 14 38 36c-7 4-20 3-28-3-5-6-7-14-10-22-3 8-5 16-10 22-8 6-21 7-28 3z" fill={c.dark} />}

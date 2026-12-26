@@ -6,6 +6,10 @@ import { hasPerk } from '../inventory/items';
 import { Steer } from './follow';
 import { audio } from '../audio/audio';
 import { changeCat, toast, useGame, world } from './store';
+import { leadTo, worstNeed } from './care';
+import { guideTo } from './guide';
+import type { NeedId } from './types';
+import { t } from '../i18n';
 
 /** Keyboard, mouse and touch all end up here. */
 export const cam = {
@@ -34,11 +38,15 @@ export const actions = {
   naughty(): void { const c = world.cat; if (c.action || !c.grounded) return; if (c.needs.toilet > 55) { toast({ kind: 'notice', title: 'Nothing to do yet', text: 'Try again when the toilet bar is lower', icon: 'litter' }, 2.5); return; } setAction(world, c, accident(world, c)); },
   laser(): void { if (hasPerk(world.progress, 'laser')) callLaser(world); else toast({ kind: 'notice', title: 'The laser dot unlocks at level 6', icon: 'star' }, 2.5); },
   seek(): void { if (hsActive(world) && !world.hs.casual) return; startHideSeek(world); useGame.setState({ hsResult: null }); },
+  /** Paw prints to whatever helps with one need. Asking again takes them away. */
+  seekNeed(n: NeedId): void { if (world.tutorial || hsActive(world)) return; if (world.guide?.need === n) { guideTo(world, null); return; } if (n === 'hygiene') { actions.groom(); return; } leadTo(world, n); },
+  need(): void { const n = world.guide?.need ?? worstNeed(world.cat); if (!world.guide?.need && world.cat.needs[n] > 78) { toast({ kind: 'notice', title: t('Nothing needed right now'), icon: 'smile' }, 2.5); return; } actions.seekNeed(n); },
+  goals(): void { const s = useGame.getState(); s.set({ goals: !s.goals }); },
   switchCat(): void { changeCat(); cam.centre = 0.9; },
   centre(): void { cam.centre = 0.9; },
   pause(): void { useGame.getState().go('paused', 'playing'); },
 };
-const KEYMAP: Record<string, () => void> = { Space: actions.jump, KeyE: actions.interact, KeyQ: actions.cycle, KeyF: actions.meow, KeyC: actions.hide, Tab: actions.switchCat, KeyZ: actions.nap, KeyG: actions.groom, KeyT: actions.naughty, KeyL: actions.laser, KeyH: actions.seek, KeyR: actions.centre, KeyN: () => world.tutorial?.skip() };
+const KEYMAP: Record<string, () => void> = { Space: actions.jump, KeyE: actions.interact, KeyQ: actions.cycle, KeyF: actions.meow, KeyC: actions.hide, Tab: actions.switchCat, KeyZ: actions.nap, KeyG: actions.groom, KeyT: actions.naughty, KeyL: actions.laser, KeyH: actions.seek, KeyR: actions.centre, KeyV: actions.need, KeyM: actions.goals, KeyN: () => world.tutorial?.skip() };
 
 export function releaseAll(): void { keys.clear(); stick.x = stick.y = 0; stick.run = false; world.input.x = world.input.z = 0; world.input.run = false; world.input.jump = false; dragging = false; }
 export function lockPointer(): void { if (!canvas || isTouch()) return; try { const r = canvas.requestPointerLock() as unknown as Promise<void> | undefined; r?.catch?.(() => undefined); } catch { /* the drag fallback still works */ } }

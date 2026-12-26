@@ -3,6 +3,7 @@ import { createWorld, run } from './helpers';
 import { ACHIEVEMENTS, BASE_TOYS } from '../../src/achievements/achievements';
 import { COLLECTIBLES, ROOMS } from '../../src/environment/layout';
 import { ITEMS, ITEM_BY_ID } from '../../src/inventory/items';
+import { WEAR_ICONS } from '../../src/ui/WearIcon';
 import { WEARABLES } from '../../src/cats/wearables';
 import { expForLevel } from '../../src/config/balance';
 import { restore, serialize, validate } from '../../src/save/save';
@@ -25,9 +26,9 @@ describe('progression', () => {
   });
   it('gives the Never-Ending Job 100 EXP and an exclusive item', () => { const a = ACHIEVEMENTS.find((x) => x.id === 'neverEnding')!; expect(a.goal).toBe(20); expect(a.exp).toBe(100); expect(ITEM_BY_ID[a.reward].level).toBeUndefined(); });
   it('ignores what the AI cats do', () => { const w = createWorld(); w.controlled = true; w.bus.emit('ate', { cat: 'tom', player: false }); expect(w.progress.totalExp).toBe(0); });
-  it('pays less for repeating one thing, and recovers later', () => { const w = createWorld(); w.controlled = true; const g: number[] = []; for (let i = 0; i < 6; i++) { const a = w.progress.totalExp; w.clock += 5; w.bus.emit('scratched', { cat: 'bella', player: true, furniture: 'x', type: 'sofa', damage: 1, pos: P }); g.push(w.progress.totalExp - a); } expect(g[0]).toBe(10); expect(g[5]).toBeLessThanOrEqual(1); w.clock += 400; const a = w.progress.totalExp; w.bus.emit('scratched', { cat: 'bella', player: true, furniture: 'x', type: 'sofa', damage: 1, pos: P }); expect(w.progress.totalExp - a).toBe(10); });
+  it('pays less for repeating one thing, and recovers later', () => { const w = createWorld(); w.controlled = true; w.cat.needs.thirst = 40; const g: number[] = []; for (let i = 0; i < 6; i++) { const a = w.progress.totalExp; w.clock += 5; w.bus.emit('scratched', { cat: 'bella', player: true, furniture: 'x', type: 'sofa', damage: 1, pos: P }); g.push(w.progress.totalExp - a); } expect(g[0]).toBe(10); expect(g[5]).toBeLessThanOrEqual(1); w.clock += 400; const a = w.progress.totalExp; w.bus.emit('scratched', { cat: 'bella', player: true, furniture: 'x', type: 'sofa', damage: 1, pos: P }); expect(w.progress.totalExp - a).toBe(10); });
   it('needs more EXP each level, without a wall', () => { for (let l = 1; l < 25; l++) { expect(expForLevel(l + 1)).toBeGreaterThan(expForLevel(l)); expect(expForLevel(l + 1) / expForLevel(l)).toBeLessThan(2); } });
-  it('has a model for every wearable', () => { for (const i of ITEMS.filter((x) => x.kind === 'wear')) { expect(WEARABLES[i.id], i.id).toBeTruthy(); expect(WEARABLES[i.id].build().parts.length).toBeGreaterThan(0); } });
+  it('has a model and a drawing for every wearable', () => { expect(ITEMS.filter((x) => x.kind === 'wear' && !WEAR_ICONS.includes(x.id)).map((x) => x.id)).toEqual([]); for (const i of ITEMS.filter((x) => x.kind === 'wear')) { expect(WEARABLES[i.id], i.id).toBeTruthy(); expect(WEARABLES[i.id].build().parts.length).toBeGreaterThan(0); } });
   it('renews missions by in-game day, swaps freely, tracks progress', () => { const w = createWorld(); w.controlled = true; refreshMissions(w.progress, 1); const d = w.progress.daily.map((m) => m.id); expect(d).toHaveLength(3); swapMission(w.progress, d[0]); expect(w.progress.daily[0].id).not.toBe(d[0]); refreshMissions(w.progress, 2); expect(w.progress.daily.some((m) => m.done)).toBe(false); expect(DAILY.length + WEEKLY.length).toBeGreaterThan(12); });
 });
 describe('saving', () => {

@@ -33,6 +33,8 @@ export class CatAnimator {
     this.lookY += (ly * calm - this.lookY) * Math.min(1, dt * 7); this.lookP += (lp * calm - this.lookP) * Math.min(1, dt * 7);
     // Something right behind? The tail goes straight up instead of through it.
     if (TALL.has(want) && c.tuck > 0.01) { p[K.t1] += (1.25 - p[K.t1]) * c.tuck; for (const i of [1, 2, 3, 4]) p[K.t1 + i] *= 1 - c.tuck * 0.8; p[K.tailYaw] *= 1 - c.tuck; p[K.tailWave] *= 1 - c.tuck; }
+    // A sad cat carries its head and tail low, ears a little back.
+    if (TALL.has(want) && c.gloom > 0.01) { const s = c.gloom; p[K.neck] += 0.34 * s; p[K.head] += 0.16 * s; p[K.ears] += 0.45 * s; p[K.eye] *= 1 - 0.25 * s; p[K.t1] += (-0.55 - p[K.t1]) * s * (1 - c.tuck); p[K.t1 + 1] *= 1 - s; }
     this.blink -= dt; if (this.blink < -0.14) this.blink = 1.5 + Math.random() * 4.5; const bl = this.blink < 0 ? 0.05 : 1;
     this.face.eye = Math.max(0, p[K.eye]) * bl; this.face.mouth = p[K.mouth]; this.face.pupil = Math.min(1, p[K.pupil] + night * 0.4);
     this.apply(p);

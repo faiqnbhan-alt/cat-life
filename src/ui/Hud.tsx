@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { HIDE_SEEK, NEEDS, expForLevel } from '../config/balance';
 import { CATS } from '../config/cats';
 import { HUMANS } from '../config/humans';
@@ -11,14 +10,18 @@ import { CAT_IDS, NEED_IDS, type CatId, type NeedId } from '../game/types';
 import { Icon } from './Icon';
 import { Portrait } from './Portrait';
 import { TutorialCard, met } from './Tutorial';
+import { HELP, thriving, worstNeed } from '../game/care';
+import { t } from '../i18n';
 
-const NEED_ICON: Record<NeedId, string> = { hunger: 'fish', thirst: 'drop', energy: 'zzz', hygiene: 'comb', toilet: 'litter', happiness: 'smile', affection: 'heart' };
+export const NEED_ICON: Record<NeedId, string> = { hunger: 'fish', thirst: 'drop', energy: 'zzz', hygiene: 'comb', toilet: 'litter', happiness: 'smile', affection: 'heart' };
 export const coatOf = (id: CatId) => world.progress.coats[id] ?? CATS[id].coat;
 export const clock = (m: number): string => `${String(Math.floor(m / 60) % 24).padStart(2, '0')}:${String(Math.floor(m % 60 / 5) * 5).padStart(2, '0')}`;
 
+/** Seven small gauges, and one line about whichever needs attention most. */
 function Needs() {
-  const c = world.cat;
-  return <ul className="needs" aria-label="Needs">{NEED_IDS.map((n) => { const v = Math.round(c.needs[n]), s = v <= NEEDS[n].urgent ? 'urgent' : v <= NEEDS[n].low ? 'low' : 'ok'; return <li key={n} className={`need ${s}`} title={`${NEEDS[n].label}: ${v} of ${NEEDS[n].max}. ${NEEDS[n].recovery}.`}><span className="need-ic"><Icon name={NEED_ICON[n]} size={17} /></span><span className="need-bar" role="meter" aria-label={NEEDS[n].label} aria-valuenow={v} aria-valuemin={0} aria-valuemax={100}><i style={{ transform: `scaleX(${v / 100})` }} /></span><span className="need-name">{NEEDS[n].label}</span></li>; })}</ul>;
+  const c = world.cat, n = worstNeed(c), v = c.needs[n], low = v <= NEEDS[n].low, touch = isTouch(), going = world.guide?.need;
+  return <div className="needs"><ul aria-label={t('Needs')}>{NEED_IDS.map((k) => { const q = Math.round(c.needs[k]), s = q <= NEEDS[k].urgent ? 'urgent' : q <= NEEDS[k].low ? 'low' : 'ok'; return <li key={k}><button className={`need ${s} ${going === k ? 'going' : ''}`} role="meter" aria-label={t(NEEDS[k].label)} aria-valuenow={q} aria-valuemin={0} aria-valuemax={100} title={`${t(NEEDS[k].label)}: ${q}. ${t(NEEDS[k].recovery)}.`} onClick={() => actions.seekNeed(k)}><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" className="need-bg" /><circle cx="20" cy="20" r="17" className="need-v" pathLength={100} strokeDasharray={`${q} 100`} /></svg><Icon name={NEED_ICON[k]} size={18} /></button></li>; })}</ul>
+    <p className={`mood ${low ? (v <= NEEDS[n].urgent ? 'urgent' : 'low') : ''}`}>{going ? <>{t('Follow the paw prints')}{!touch && <><kbd>V</kbd>{t('Stop')}</>}</> : low ? <><b>{t(v <= NEEDS[n].urgent ? HELP[n].urgent : HELP[n].low)}</b>{!touch && <kbd>V</kbd>}{t(HELP[n].find)}</> : thriving(c) ? <><Icon name="sparkle" size={15} />{t('Feeling great: 25% more EXP')}</> : t('Doing fine')}</p></div>;
 }
 /** A strip of curtain. The more chaos, the more of it has been clawed open. */
 export function ChaosMeter() {
@@ -33,9 +36,11 @@ export function ChaosMeter() {
     </div>
   );
 }
-function Missions() {
-  const [open, setOpen] = useState(true), list = [...world.progress.daily, ...world.progress.weekly];
-  return <div className="missions"><button className="missions-head" aria-expanded={open} onClick={() => setOpen(!open)}><Icon name="scroll" size={15} />Missions <span>{list.filter((m) => m.done).length}/{list.length}</span></button>{open && <ul>{list.map((m) => { const d = MISSION_BY_ID[m.id]; return d && <li key={m.id} className={m.done ? 'done' : ''}><Icon name={m.done ? 'check' : 'dot'} size={12} />{d.title}{d.goal > 1 && !m.done && <em>{m.progress}/{d.goal}</em>}</li>; })}</ul>}</div>;
+/** One goal at a time. The rest unfold when asked for. */
+function Goals() {
+  const open = useGame((s) => s.goals), set = useGame((s) => s.set), list = [...world.progress.daily, ...world.progress.weekly], now = list.find((m) => !m.done), touch = isTouch();
+  const row = (m: (typeof list)[number]): React.ReactNode => { const d = MISSION_BY_ID[m.id]; return d && <li key={m.id} className={m.done ? 'done' : ''}><Icon name={m.done ? 'check' : 'dot'} size={12} /><span>{t(d.title)}</span>{d.goal > 1 && !m.done && <em>{m.progress}/{d.goal}</em>}</li>; };
+  return <div className={`missions ${open ? 'open' : ''}`}><button className="missions-head" aria-expanded={open} onClick={() => set({ goals: !open })}><Icon name="scroll" size={15} />{t(open ? 'Missions' : 'Next goal')}<span>{list.filter((m) => m.done).length}/{list.length}</span>{!touch && <kbd>M</kbd>}</button><ul>{open ? list.map(row) : now ? row(now) : <li><Icon name="check" size={12} /><span>{t('All done for today')}</span></li>}</ul></div>;
 }
 function Prompt() {
   const { prompts, pick } = useGame(), touch = isTouch(), c = world.cat, a = c.action;
@@ -57,7 +62,7 @@ export function Hud() {
   return (
     <div className="hud">
       <header className="hud-top"><div className="when"><b>{clock(world.minutes)}</b><span>Day {world.day}, {world.daypart.toLowerCase()}</span><span className="where">{ROOM_BY_ID[c.room].name}</span></div>{settings.fps && <div className="fps">{fps} FPS</div>}</header>
-      <aside className="hud-right">{met('chaos') && <ChaosMeter />}{met('goals') && <Missions />}</aside><TutorialCard />
+      <aside className="hud-right">{met('chaos') && <ChaosMeter />}{met('goals') && <Goals />}</aside><TutorialCard />
       <HideSeekBar />
       <footer className="hud-cat"><div className="face"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" className="ring-bg" /><circle cx="50" cy="50" r="46" className="ring" pathLength={100} strokeDasharray={`${k * 100} 100`} /></svg><Portrait id={c.id} coat={coatOf(c.id)} size={78} sleepy={c.state === 'Sleep'} /><span className="lvl" title={`${p.exp} of ${need} EXP`}>{p.level}</span></div>
         <div className="about"><div className="name"><b>{CATS[c.id].name}</b><span className="exp">Level {p.level}, {p.exp}/{need} EXP</span></div>{met('needs') && <Needs />}</div>{expPop && <div key={expPop.n} className="exp-pop">+{expPop.amount} EXP <span>{expPop.reason}</span></div>}</footer>

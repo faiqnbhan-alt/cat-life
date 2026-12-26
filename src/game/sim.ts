@@ -14,6 +14,7 @@ import { refreshMissions } from '../missions/missions';
 import { accident, setAction } from '../interactions/catActions';
 import { stepEvents } from './randomEvents';
 import { stepGuide } from './guide';
+import { stepCare } from './care';
 import { stepPlayer } from './player';
 import { clamp, dist2, rand, World, type Cat, type PropState } from './world';
 import { CAT_IDS, HUMAN_IDS, NEED_IDS, type CatId, type V3 } from './types';
@@ -43,7 +44,7 @@ export function step(w: World, dt: number): void {
   separateCats(w); for (const id of CAT_IDS) stepBack(w, w.cats[id], dt);
   for (const id of CAT_IDS) { const c = w.cats[id], t = c.arcs.length ? 0 : tailBlocked(w.col, c.pos, poseOf(c)); c.tuck += (t - c.tuck) * Math.min(1, dt * 9); }
   props(w); messes(w, dt); chaos(w, dt); flutter(w, dt); laser(w);
-  w.tutorial?.tick(dt); stepGuide(w); stepHideSeek(w, dt); stepEvents(w);
+  w.tutorial?.tick(dt); stepCare(w, dt); stepGuide(w); stepHideSeek(w, dt); stepEvents(w);
   if (w.controlled) for (const k of COLLECTIBLES) if (Math.abs(k.x - w.cat.pos.x) < 0.45 && Math.abs(k.z - w.cat.pos.z) < 0.45 && Math.abs(k.y - w.cat.pos.y) < 0.4 && !(w.progress.sets.collectibles ?? []).includes(k.id)) w.bus.emit('collectible', { id: k.id, cat: w.player });
 }
 function needs(w: World, c: Cat, dt: number): void {
@@ -51,7 +52,7 @@ function needs(w: World, c: Cat, dt: number): void {
   for (const n of NEED_IDS) {
     if (n === 'energy' && asleep) continue;
     let k = NEEDS[n].perHour * (asleep ? 0.4 : 1);
-    if (n === 'hunger') k *= 0.7 + 0.3 * t.foodie; if (n === 'energy') k *= 0.75 + 0.25 * t.lazy; if (n === 'happiness' && w.averageNeed(c) < 40) k *= 1.4;
+    if (n === 'hunger') k *= 0.7 + 0.3 * t.foodie; if (n === 'energy') k *= 0.75 + 0.25 * t.lazy; if (n === 'happiness') k *= (w.averageNeed(c) < 40 ? 1.4 : 1) * (c.needs.affection <= NEEDS.affection.urgent ? 1.5 : 1);
     w.need(c, n, -k * h);
   }
 }

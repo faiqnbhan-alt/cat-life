@@ -17,8 +17,9 @@ const Loading = () => <div className="loading" role="status"><div className="wal
 
 export function App() {
   const screen = useGame((s) => s.screen), started = useGame((s) => s.started), toasts = useGame((s) => s.toasts), k = useGame((s) => s.settings.textScale), calm = useGame((s) => s.settings.reducedMotion);
+  useEffect(() => { document.documentElement.style.setProperty('--k', String(k)); }, [k]);
   // Keep the keyboard on the game, not the browser's focus ring.
   useEffect(() => { if (screen === 'playing') (document.activeElement as HTMLElement | null)?.blur(); }, [screen]);
   const panel = { menu: <MainMenu />, newgame: <NewGame />, help: <Help />, paused: <PauseMenu />, saves: <Saves />, settings: <SettingsScreen />, credits: <Credits />, achievements: <Achievements />, collection: <Collection />, inventory: <Inventory />, stats: <Stats />, missions: <Missions />, characters: <Characters /> } as Record<string, React.ReactNode>;
-  return <div className={`app ${calm ? 'calm' : ''} on-${screen}`} style={{ ['--k' as string]: k }}><GameCanvas /><Bubbles />{started && screen === 'playing' && <><Hud /><Touch /><HideSeekResult /></>}{screen === 'loading' ? <Loading /> : panel[screen]}<Toasts list={toasts} /></div>;
+  return <div className={`app ${calm ? 'calm' : ''} on-${screen}`}><GameCanvas /><Bubbles />{started && screen === 'playing' && <><Hud /><Touch /><HideSeekResult /></>}{screen === 'loading' ? <Loading /> : panel[screen]}<Toasts list={toasts} /></div>;
 }

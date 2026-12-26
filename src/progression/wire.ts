@@ -3,6 +3,7 @@ import { ACHIEVEMENTS } from '../achievements/achievements';
 import { checkMissions } from '../missions/missions';
 import { ITEMS, ITEM_BY_ID } from '../inventory/items';
 import { TOY_TYPES } from '../config/props';
+import { CARE, thriving } from '../game/care';
 import type { World } from '../game/world';
 import { bump, collect } from './progress';
 
@@ -17,8 +18,10 @@ export function wireProgress(w: World): void {
     if (key) {
       const list = (recent[key] = (recent[key] ?? []).filter((t) => w.clock - t < EXP_FATIGUE.window && t <= w.clock));
       if (list.length && w.clock - list[list.length - 1] < EXP_FATIGUE.cooldown) return;
-      n = Math.round(amount * EXP_FATIGUE.factors[Math.min(list.length, EXP_FATIGUE.factors.length - 1)]); list.push(w.clock);
+      n = Math.round(amount * EXP_FATIGUE.factors[Math.min(list.length, EXP_FATIGUE.factors.length - 1)]); list.push(w.clock); if (thriving(w.cat)) n = Math.round(n * CARE.bonus);
     }
+    // The first level belongs to the end of the tutorial, not to walking through doors.
+    if (w.tutorial && p.level === 1 && reason !== 'Tutorial finished') n = Math.min(n, expForLevel(1) - 1 - p.exp);
     if (n < 1) return;
     p.exp += n; p.totalExp += n; bus.emit('exp', { amount: n, reason });
     while (p.level < MAX_LEVEL && p.exp >= expForLevel(p.level)) {
@@ -46,7 +49,7 @@ export function wireProgress(w: World): void {
   const act = (kind: string): void => { bump(w.progress, 'activities'); collect(w.progress, 'activityKinds', kind); };
   const mine = (e: { player: boolean }): boolean => e.player;
 
-  bus.on('tutorialDone', () => { gain(30, 'Tutorial finished'); check(); });
+  bus.on('tutorialDone', () => { const p = w.progress; gain(Math.max(30, p.level === 1 ? expForLevel(1) - p.exp : 0), 'Tutorial finished'); check(); });
   bus.on('ate', (e) => { if (!mine(e)) return; bump(w.progress, 'eat'); act('eat'); gain(EXP.eat, 'Good meal', 'eat'); check(); });
   bus.on('drank', (e) => { if (!mine(e)) return; bump(w.progress, 'drink'); act('drink'); gain(EXP.drink, 'Refreshing', 'drink'); check(); });
   bus.on('slept', (e) => { if (!mine(e)) return; bump(w.progress, 'sleep'); act('sleep'); collect(w.progress, 'sleepSpots', e.spot); if (e.room.startsWith('bedroom')) bump(w.progress, 'sleepBedroom'); gain(EXP.sleep, 'Cat nap', 'sleep'); check(); });

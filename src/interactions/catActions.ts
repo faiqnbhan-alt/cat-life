@@ -4,6 +4,7 @@ import { CATS } from '../config/cats';
 import { roomAt } from '../environment/layout';
 import { angleTo, dist2, pick, rand, type Cat, type CatAction, type Human, type PropState, type World } from '../game/world';
 import type { HumanId, Mess, Spot, V3 } from '../game/types';
+import { strokeFactor } from '../game/care';
 
 /** Factories for everything a cat can do. Used by the AI and by the player. */
 const above = (p: V3, y = 0.15): V3 => ({ x: p.x, y: p.y + y, z: p.z });
@@ -206,7 +207,7 @@ export function rubHuman(w: World, c: Cat, id: HumanId): CatAction {
 }
 /** The person answers a rub with a quick stroke, if they are free. */
 function petBack(w: World, h: Human, c: Cat): void {
-  w.need(c, 'affection', RECOVERY.petAffection * 0.6); w.need(c, 'happiness', RECOVERY.petHappiness);
+  const k = strokeFactor(c); w.need(c, 'affection', RECOVERY.petAffection * 0.6 * k); w.need(c, 'happiness', RECOVERY.petHappiness * k); if (k < 1) w.say(h, pick(['Sweet cat. Needs a wash, though.', 'What did you roll in?']), 'happy');
   w.bus.emit('petted', { cat: c.id, human: h.id, player: w.isPlayer(c.id) });
   if (!h.seat && h.speed < 0.1 && (!h.task || h.task.pri < 30)) { h.yaw = angleTo(h.pos, c.pos); h.anim = 'pet'; }
 }
