@@ -79,7 +79,7 @@ export function GameCanvas() {
   const n = usePieces(), composer = useRef<Composer | null>(null);
   return (
     <div ref={wrap} className="stage">
-      <Canvas frameloop={live ? 'always' : 'never'} shadows={Q.shadows ? { type: THREE.PCFShadowMap } : false} dpr={photo && !fx ? [1.5, 2] : [0.6, Q.dpr]} camera={{ fov: 55, near: 0.06, far: 130, position: [-1.2, 1.3, 4.6] }} gl={{ antialias: !fx, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }} onCreated={({ gl }) => { gl.domElement.tabIndex = -1; }}>
+      <Canvas frameloop={live ? 'always' : 'never'} shadows={Q.shadows ? { type: THREE.PCFShadowMap } : false} dpr={photo && !fx ? [1.5, 2] : [0.6, Q.dpr]} camera={{ fov: 55, near: 0.06, far: 130, position: [-1.2, 1.3, 4.6] }} gl={{ antialias: !fx, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }} onCreated={({ gl, scene }) => { gl.domElement.tabIndex = -1; const test = (window as unknown as { __cat?: Record<string, unknown> }).__cat; if (test) Object.assign(test, { gl, scene }); }}>
         <Loop /><CameraRig />
         <Suspense fallback={null}>
           <Daylight world={world} shadows={Q.shadows} shadowSize={Q.shadowSize} every={Q.shadowEvery} soft={Q.soft} rich={Q.sky} />
