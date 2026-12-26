@@ -1,7 +1,8 @@
+import { memo } from 'react';
 import { CATS, COATS, type CoatId } from '../config/cats';
 import type { CatId } from '../game/types';
 /** A drawn face that matches the cat's current coat. */
-export function Portrait({ id, coat, size = 72, sleepy = false }: { id: CatId; coat: CoatId; size?: number; sleepy?: boolean }) {
+export const Portrait = memo(function Portrait({ id, coat, size = 72, sleepy = false }: { id: CatId; coat: CoatId; size?: number; sleepy?: boolean }) {
   const c = COATS[coat], full = c.pattern === 'tabby', face = full ? c.dark : c.light;
   return (
     <svg className="portrait" style={{ width: `${size / 16}rem`, height: `${size / 16}rem` }} viewBox="0 0 100 100" role="img" aria-label={`${CATS[id].name}, ${c.name}`}>
@@ -19,4 +20,4 @@ export function Portrait({ id, coat, size = 72, sleepy = false }: { id: CatId; c
       <path d="M30 66L8 62M30 69L9 72M70 66l22-4M70 69l21 3" stroke="#fff" strokeWidth="1.300" opacity=".9" />
     </svg>
   );
-}
+});

@@ -8,6 +8,7 @@ import { FurnitureBuilder } from '../environment/builder';
 import { mergeByMaterial } from '../environment/partGeometry';
 import { materials } from '../environment/materials';
 import { seeThrough } from '../environment/seeThrough';
+import { rest } from '../characters/merge';
 import { propImpact, propMoved } from '../game/sim';
 import type { PropState, World } from '../game/world';
 import { CAT_IDS, HUMAN_IDS, type CatId } from '../game/types';
@@ -57,8 +58,10 @@ const Prop = memo(function Prop({ p, world }: { p: PropState; world: World }) {
     </RigidBody>
   );
 });
+/** Three hundred invisible walls that never move. */
+const hush = (g: THREE.Group | null): void => rest(g);
 const House = memo(function House({ world }: { world: World }) {
-  return <RigidBody type="fixed" colliders={false}>{world.house.boxes.map((b, i) => <CuboidCollider key={i} args={[(b.x1 - b.x0) / 2, (b.y1 - b.y0) / 2, (b.z1 - b.z0) / 2]} position={[(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2]} friction={0.6} />)}<CuboidCollider args={[14, 0.5, 14]} position={[0, -0.5, 4]} friction={0.7} /></RigidBody>;
+  return <group ref={hush} visible={false}><RigidBody type="fixed" colliders={false}>{world.house.boxes.map((b, i) => <CuboidCollider key={i} args={[(b.x1 - b.x0) / 2, (b.y1 - b.y0) / 2, (b.z1 - b.z0) / 2]} position={[(b.x0 + b.x1) / 2, (b.y0 + b.y1) / 2, (b.z0 + b.z1) / 2]} friction={0.6} />)}<CuboidCollider args={[14, 0.5, 14]} position={[0, -0.5, 4]} friction={0.7} /></RigidBody></group>;
 });
 /** Characters push objects but are not pushed back. */
 function Bodies({ world }: { world: World }) {

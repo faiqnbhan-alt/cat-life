@@ -14,3 +14,7 @@ const cache = new Map<number, THREE.MeshStandardMaterial>();
 function bakedMaterial(r: number): THREE.MeshStandardMaterial { let m = cache.get(r); if (!m) cache.set(r, (m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: r, emissive: '#ffffff', emissiveIntensity: 0 }))); return m; }
 /** Objects that never move do not need their matrices rebuilt every frame. */
 export function freeze(o: THREE.Object3D | null): void { o?.traverse((q) => { q.updateMatrix(); q.matrixAutoUpdate = false; }); o?.updateMatrixWorld(true); }
+/** The same, and the whole branch is skipped from then on. Only for what never moves again. */
+export function rest(o: THREE.Object3D | null): void { if (!o) return; freeze(o); o.updateMatrixWorld = () => {}; }
+/** Skips a branch while it is hidden. It catches up in the first frame it is shown. */
+export function restWhenHidden(o: THREE.Object3D | null): void { if (o) o.updateMatrixWorld = function (force) { if (this.visible) THREE.Object3D.prototype.updateMatrixWorld.call(this, force); }; }

@@ -220,3 +220,20 @@ select { background: #fff; border: 2px solid var(--mist); border-radius: 10px; p
 .sheet-body > section + section { margin-top: 1.6rem; }
 .app:has(.touch) .when span:not(.where) { display: none; } .app:has(.touch) .hud-right { width: 7.200rem; } .app:has(.more-row) .hud-right { visibility: hidden; }
 .app:has(.touch) .chaos-label span { display: none; }
+
+/* On a touch screen the family story is one slim line under the cat's card, clear of the buttons. */
+.app:has(.touch) .story { position: fixed; left: max(12px, env(safe-area-inset-left)); top: 222px; width: auto; max-width: min(21rem, calc(100vw - 24px)); grid-template-columns: auto 1fr auto; align-items: center; gap: .55rem; padding: .4rem .8rem; }
+.app:has(.touch) .story b { font-size: 0; gap: 0; } .app:has(.touch) .story small { margin: 0; font-size: 0; gap: 0; } .app:has(.touch) .story > span { line-height: 1.25; }
+.app:has(.touch) .mood { max-width: 11.5rem; line-height: 1.25; }
+.app:has(.touch):has(.story) .toasts { top: 272px; }
+@media (max-width: 24rem) { .app:has(.touch) .hud-right { width: 5.8rem; } .app:has(.touch) .stick { transform: scale(.86); transform-origin: bottom left; } }
+@media (max-height: 520px) and (orientation: landscape) { .app:has(.touch) .hud-cat { top: 70px; } .app:has(.touch) .story { top: 172px; max-width: 16rem; } .app:has(.touch):has(.story) .toasts { top: 14px; } .app:has(.touch) .toasts { width: min(18rem, 40vw); } }
+
+/* With a mouse in a small window, messages keep to the left of the goals however tall those get. */
+@media (max-width: 56rem) {
+  .app.on-playing:not(:has(.touch)) .toasts { left: var(--pad); right: 14rem; top: 5.5rem; width: auto; transform: none; justify-items: start; } .app.on-playing:has(.tut):not(:has(.touch)) .toasts { top: 11rem; }
+}
+@media (max-width: 30rem) { .app:not(:has(.touch)) .hud-cat { transform: scale(.82); transform-origin: bottom left; } .app:not(:has(.touch)) .hud-right { width: 9.5rem; } .app.on-playing:not(:has(.touch)) .toasts { right: 11rem; } .app:not(:has(.touch)) .when span:not(.where) { display: none; } }
+@media (max-height: 520px) and (orientation: landscape) { .app:has(.touch) .story { max-width: 12.4rem; } .app.on-playing:has(.touch) .toasts { left: 216px; right: 234px; width: auto; transform: none; } }
+@media (max-width: 44rem) { .app:not(:has(.touch)) .prompt { bottom: 13.5rem; } }
+@media (max-height: 27rem) { .app:not(:has(.touch)) .prompt { bottom: 8.5rem; } }

@@ -3,27 +3,41 @@ import type { Box } from '../environment/builder';
 import type { V3 } from '../game/types';
 import { resolveBody, type Pose } from './body';
 
+/** How far around its square a list of nearby boxes reaches. No circle asked about is wider. */
+const REACH = 0.5;
 /** Collision for characters against the house. Loose objects are simulated by Rapier. */
 export class CollisionWorld {
+  private cells = new Map<number, Box[]>();
   constructor(readonly boxes: Box[]) {}
+
+  /** The boxes within half a metre of a point, in the same order as `boxes`. Worked out once
+   *  per square metre of floor, because a cat asks many times in every step. */
+  near(x: number, z: number): Box[] {
+    const i = Math.floor(x), k = Math.floor(z), key = i * 4096 + k; let l = this.cells.get(key);
+    if (!l) { l = this.boxes.filter((b) => b.x1 >= i - REACH && b.x0 <= i + 1 + REACH && b.z1 >= k - REACH && b.z0 <= k + 1 + REACH); this.cells.set(key, l); }
+    return l;
+  }
+  /** Call after adding a box or taking one away. */
+  changed(): void { this.cells.clear(); }
 
   /** Highest surface under a circle that is at most `maxY`. The floor is 0. */
   ground(x: number, z: number, r: number, maxY: number): number {
     let g = 0;
-    for (const b of this.boxes) if (b.y1 <= maxY && b.y1 > g && x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1) g = b.y1;
+    for (const b of this.near(x, z)) if (b.y1 <= maxY && b.y1 > g && x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1) g = b.y1;
     return g;
   }
   ceiling(x: number, z: number, r: number, minY: number): number {
     let c = Infinity;
-    for (const b of this.boxes) if (b.y0 >= minY && b.y0 < c && x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1) c = b.y0;
+    for (const b of this.near(x, z)) if (b.y0 >= minY && b.y0 < c && x + r > b.x0 && x - r < b.x1 && z + r > b.z0 && z - r < b.z1) c = b.y0;
     return c;
   }
   /** Push a vertical cylinder out of every solid it overlaps. Returns what was hit. */
   resolve(p: V3, r: number, h: number, step: number): Box | null {
-    let hit: Box | null = null;
+    let hit: Box | null = null, list = this.near(p.x, p.z); const ox = p.x, oz = p.z, safe = REACH - r;
     for (let pass = 0; pass < 3; pass++) {
       let moved = false;
-      for (const b of this.boxes) {
+      for (let i = 0; i < list.length; i++) {
+        const b = list[i];
         if (b.y1 <= p.y + step || b.y0 >= p.y + h) continue;
         const cx = Math.max(b.x0, Math.min(p.x, b.x1)), cz = Math.max(b.z0, Math.min(p.z, b.z1));
         const dx = p.x - cx, dz = p.z - cz, d2 = dx * dx + dz * dz;
@@ -34,6 +48,8 @@ export class CollisionWorld {
           if (m === l) p.x -= l; else if (m === q) p.x += q; else if (m === n) p.z -= n; else p.z += s;
         }
         moved = true; hit = b;
+        // Pushed out of the square it started in: carry on with every box.
+        if (list !== this.boxes && (Math.abs(p.x - ox) > safe || Math.abs(p.z - oz) > safe)) { list = this.boxes; i = list.indexOf(b); }
       }
       if (!moved) break;
     }

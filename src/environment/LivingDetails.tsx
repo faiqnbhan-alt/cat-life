@@ -7,6 +7,7 @@ import { COLLECTIBLES } from './layout';
 import { FurnitureBuilder } from './builder';
 import { mergeByMaterial } from './partGeometry';
 import { materials } from './materials';
+import { restWhenHidden } from '../characters/merge';
 import { propLook } from '../physics/Physics';
 import { TREASURES } from '../cats/treasures';
 import type { Treasure } from '../missions/stories';
@@ -30,9 +31,9 @@ export function LivingDetails({ world }: { world: World }) {
   const bowls = useMemo(() => world.bowls.filter((b) => !b.endless).map((b) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.095, 0.03, 24), b.kind === 'food' ? new THREE.MeshStandardMaterial({ color: '#a4683a', roughness: 0.95, bumpScale: 3 }) : new THREE.MeshStandardMaterial({ color: '#9adcef', roughness: 0.04, transparent: true, opacity: 0.85 })); const s = b.spot; m.position.set(s.pos.x + Math.sin(s.yaw) * 0.27, 0.03, s.pos.z + Math.cos(s.yaw) * 0.27); const g = new THREE.Group(); g.add(m); if (b.kind === 'food') { const k = new THREE.InstancedMesh(new THREE.SphereGeometry(0.011, 7, 5), new THREE.MeshStandardMaterial({ color: '#b5763e', roughness: 0.9 }), 30), o = new THREE.Object3D(); for (let i = 0; i < 30; i++) { const a = i * 2.4, r = Math.sqrt(i / 30) * 0.085; o.position.set(m.position.x + Math.sin(a) * r, 0.049, m.position.z + Math.cos(a) * r); o.updateMatrix(); k.setMatrixAt(i, o.matrix); } g.add(k); } return { b, m, g }; }), [world]);
   const biscuits = useRef<THREE.Group[]>([]), dot = useRef<THREE.Mesh>(null);
   const fish = useMemo(() => { const b = new FurnitureBuilder(); b.ball(0.04, 0.022, 0.014, 0.008, 0, 0, 'glow', '#ffcf5a').cyl(0.002, 0.024, 0.032, -0.042, 0, 0, 'glow', '#ffc13a', { rz: -Math.PI / 2, seg: 10 }).ball(0.004, 0.004, 0.017, 0.028, 0.006, 0, 'plastic', '#5a3b12'); return mergeByMaterial([{ parts: b.parts }]); }, []);
-  const bell = useMemo(() => { const g = new THREE.Group(); for (const l of propLook('ballBell')) { const m = new THREE.Mesh(l.geo, l.mat); m.castShadow = true; g.add(m); } g.visible = false; return g; }, []);
+  const bell = useMemo(() => { const g = new THREE.Group(); for (const l of propLook('ballBell')) { const m = new THREE.Mesh(l.geo, l.mat); m.castShadow = true; g.add(m); } g.visible = false; restWhenHidden(g); return g; }, []);
   // The thing somebody in the family is looking for, turning slowly in a ring of light.
-  const lost = useMemo(() => { const g = new THREE.Group(), of: Record<string, THREE.Group> = {}; for (const k of Object.keys(TREASURES) as Treasure[]) { const b = new FurnitureBuilder(), q = (of[k] = new THREE.Group()); TREASURES[k](b); mergeByMaterial([{ parts: b.parts }]).forEach((geo, mat) => { const m = new THREE.Mesh(geo, mats[mat]); m.castShadow = true; q.add(m); }); q.scale.setScalar(1.7); g.add(q); } const ring = new THREE.Mesh(new THREE.RingGeometry(0.13, 0.155, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffc13a', transparent: true, opacity: 0.8, depthWrite: false })); ring.name = 'ring'; g.add(ring); g.visible = false; return { g, of, ring }; }, [mats]);
+  const lost = useMemo(() => { const g = new THREE.Group(), of: Record<string, THREE.Group> = {}; for (const k of Object.keys(TREASURES) as Treasure[]) { const b = new FurnitureBuilder(), q = (of[k] = new THREE.Group()); TREASURES[k](b); mergeByMaterial([{ parts: b.parts }]).forEach((geo, mat) => { const m = new THREE.Mesh(geo, mats[mat]); m.castShadow = true; q.add(m); }); q.scale.setScalar(1.7); g.add(q); } const ring = new THREE.Mesh(new THREE.RingGeometry(0.13, 0.155, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffc13a', transparent: true, opacity: 0.8, depthWrite: false })); ring.name = 'ring'; g.add(ring); g.visible = false; restWhenHidden(g); return { g, of, ring }; }, [mats]);
   useFrame(({ camera }) => {
     const t = world.clock, f = world.find; lost.g.visible = !!f && world.controlled; if (f) { lost.g.position.set(f.at.x, f.at.y + 0.012, f.at.z); for (const k in lost.of) { const q = lost.of[k]; q.visible = k === f.what; q.position.y = 0.17 + Math.sin(t * 2.2) * 0.02; q.rotation.y = t * 1.3; } lost.ring.scale.setScalar(1 + Math.sin(t * 3) * 0.08); }
     // Three bounces, each lower than the last.
@@ -43,7 +44,7 @@ export function LivingDetails({ world }: { world: World }) {
     if (dot.current) { dot.current.visible = !!world.laser; if (world.laser) dot.current.position.set(world.laser.pos.x, 0.03, world.laser.pos.z); }
   });
   return (<group><primitive ref={messRef} object={pool} />{bowls.map(({ g }, i) => <primitive key={i} object={g} />)}
-    {COLLECTIBLES.map((c, i) => <group key={c.id} position={[c.x, c.y, c.z]} ref={(g) => { if (g) biscuits.current[i] = g; }}>{[...fish].map(([m, g]) => <mesh key={m} geometry={g} material={mats[m]} />)}</group>)}
+    {COLLECTIBLES.map((c, i) => <group key={c.id} position={[c.x, c.y, c.z]} ref={(g) => { if (g) { biscuits.current[i] = g; restWhenHidden(g); } }}>{[...fish].map(([m, g]) => <mesh key={m} geometry={g} material={mats[m]} />)}</group>)}
     <primitive object={bell} /><primitive object={lost.g} />
     <mesh ref={dot} rotation={[-Math.PI / 2, 0, 0]} renderOrder={5}><circleGeometry args={[0.028, 16]} /><meshBasicMaterial color="#ff2b3d" toneMapped={false} /></mesh></group>);
 }

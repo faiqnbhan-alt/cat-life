@@ -41,7 +41,7 @@ export function heavyFell(w: World, p: PropState): void {
 }
 export function stepSkills(w: World): void {
   // A heavy thing is in the way while it stands, and not once it has been pushed over.
-  for (const h of HEAVY) { const b = w.heavy[h.id], up = w.props.get(h.id)?.status === 'home', i = w.col.boxes.indexOf(b); if (up && i < 0) w.col.boxes.push(b); else if (!up && i >= 0) w.col.boxes.splice(i, 1); }
+  for (const h of HEAVY) { const b = w.heavy[h.id], up = w.props.get(h.id)?.status === 'home', i = w.col.boxes.indexOf(b); if (up && i < 0) { w.col.boxes.push(b); w.col.changed(); } else if (!up && i >= 0) { w.col.boxes.splice(i, 1); w.col.changed(); } }
   for (const c of Object.values(w.cats)) if (c.grounded && !c.arcs.length && c.pos.y > SHELF_Y - 0.05 && c.pos.y < SHELF_Y + 0.12) for (const s of HIGH) if (Math.abs(c.pos.x - s.x) < 0.34 && Math.abs(c.pos.z - s.z) < 0.34 && w.cooled(c, s.id)) { w.setCool(c, s.id, 30); w.bus.emit('skill', { cat: c.id, player: w.isPlayer(c.id), id: s.id }); }
 }
 /** Things the cats do with their skills when nobody is steering them. */

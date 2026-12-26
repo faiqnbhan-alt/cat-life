@@ -14,12 +14,18 @@ export function cameraSpace(boxes: Box[]): CameraSpace {
   }
   return { hard, soft };
 }
+/** Only what the camera could touch within `want` metres of the cat. */
+export function nearSpace(s: CameraSpace, o: V3, want: number): CameraSpace {
+  const m = want + 0.3, f = (b: Box): boolean => b.x0 < o.x + m && b.x1 > o.x - m && b.z0 < o.z + m && b.z1 > o.z - m;
+  return { hard: s.hard.filter(f), soft: s.soft.filter(f) };
+}
 /** Distance along a unit ray to a box grown by `pad`, or Infinity. Starting inside the grown
  *  box is fine as long as the ray leaves without touching the real one. */
 function hitBox(b: Box, o: V3, d: V3, pad: number): number {
   const gap = Math.max(b.x0 - o.x, o.x - b.x1, b.y0 - o.y, o.y - b.y1, b.z0 - o.z, o.z - b.z1), g = Math.min(pad, Math.max(0, gap * 0.55));
   let t0 = 0, t1 = Infinity;
-  for (const [p, v, a, c] of [[o.x, d.x, b.x0 - g, b.x1 + g], [o.y, d.y, b.y0 - g, b.y1 + g], [o.z, d.z, b.z0 - g, b.z1 + g]]) {
+  for (let i = 0; i < 3; i++) {
+    const p = i === 0 ? o.x : i === 1 ? o.y : o.z, v = i === 0 ? d.x : i === 1 ? d.y : d.z, a = (i === 0 ? b.x0 : i === 1 ? b.y0 : b.z0) - g, c = (i === 0 ? b.x1 : i === 1 ? b.y1 : b.z1) + g;
     if (Math.abs(v) < 1e-8) { if (p < a || p > c) return Infinity; continue; }
     let u = (a - p) / v, w = (c - p) / v; if (u > w) { const t = u; u = w; w = t; }
     if (u > t0) t0 = u; if (w < t1) t1 = w; if (t0 > t1) return Infinity;
@@ -31,7 +37,7 @@ export interface SolveOptions { indoor: boolean; /** Furniture the cat is in, on
 /** The furniture a cat is under, in or on, so the camera does not treat it as a wall. */
 export function coverOf(boxes: Box[], p: V3): Set<string> {
   const out = new Set<string>();
-  for (const b of boxes) if (b.f !== 'wall' && b.f !== 'glass' && b.f !== 'fence' && p.x > b.x0 && p.x < b.x1 && p.z > b.z0 && p.z < b.z1 && b.y1 > 0.15) out.add(b.f);
+  for (const b of boxes) if (p.x > b.x0 && p.x < b.x1 && p.z > b.z0 && p.z < b.z1 && b.y1 > 0.15 && b.f !== 'wall' && b.f !== 'glass' && b.f !== 'fence') out.add(b.f);
   return out;
 }
 /** How far the camera can back away in one direction. */
@@ -64,7 +70,8 @@ export function viewBlocked(boxes: Box[], from: V3, points: V3[], skip?: Set<str
   let n = 0;
   for (const p of points) {
     const dx = p.x - from.x, dy = p.y - from.y, dz = p.z - from.z, l = Math.hypot(dx, dy, dz), d = { x: dx / l, y: dy / l, z: dz / l };
-    if (boxes.some((b) => b.f !== 'glass' && b.f !== 'fence' && !skip?.has(b.f) && hitBox(b, from, d, 0) < l - 0.1)) n++;
+    const x0 = Math.min(from.x, p.x), x1 = Math.max(from.x, p.x), z0 = Math.min(from.z, p.z), z1 = Math.max(from.z, p.z);
+    if (boxes.some((b) => b.x0 <= x1 && b.x1 >= x0 && b.z0 <= z1 && b.z1 >= z0 && b.f !== 'glass' && b.f !== 'fence' && !skip?.has(b.f) && hitBox(b, from, d, 0) < l - 0.1)) n++;
   }
   return points.length ? n / points.length : 0;
 }

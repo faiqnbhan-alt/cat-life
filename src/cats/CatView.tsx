@@ -6,11 +6,12 @@ import type { CatId } from '../game/types';
 import type { World } from '../game/world';
 import { CatAnimator } from '../animations/catAnimator';
 import { furGeometry, furMaterial } from '../characters/fur';
-import { bake } from '../characters/merge';
+import { bake, restWhenHidden } from '../characters/merge';
 import { mergeByMaterial } from '../environment/partGeometry';
 import { wornMaterial } from '../environment/materials';
 import { seeThrough } from '../environment/seeThrough';
 import { cam } from '../game/input';
+import { inSight } from '../game/sight';
 import { WEARABLES } from './wearables';
 import { TREASURES } from './treasures';
 import { FurnitureBuilder } from '../environment/builder';
@@ -44,7 +45,7 @@ function makeFace(coat: CoatId): { group: THREE.Group; eyes: THREE.Group[]; pupi
 }
 
 /** One cat: skinned body, fur shells, face and whatever it is wearing. */
-export function CatView({ world, id, coat, shells, worn, showAlways }: { world: World; id: CatId; coat: CoatId; shells: number; worn: Partial<Record<Slot, string>>; showAlways?: boolean }) {
+export function CatView({ world, id, coat, shells, worn, showAlways, shadows }: { world: World; id: CatId; coat: CoatId; shells: number; worn: Partial<Record<Slot, string>>; showAlways?: boolean; /** A cat out of view still throws shadows into it. */ shadows: boolean }) {
   const group = useRef<THREE.Group>(null), cfg = CATS[id];
   const ghost = useMemo(() => ({ value: 0 }), []);
   const model = useMemo(() => {
@@ -83,9 +84,9 @@ export function CatView({ world, id, coat, shells, worn, showAlways }: { world: 
     let block = false; if (!me && world.controlled && !stage) { const p = world.cat.pos, ax = p.x - camera.position.x, ay = p.y + 0.24 - camera.position.y, az = p.z - camera.position.z, l2 = ax * ax + ay * ay + az * az || 1, u = Math.max(0, Math.min(1, ((c.pos.x - camera.position.x) * ax + (c.pos.y + 0.24 - camera.position.y) * ay + (c.pos.z - camera.position.z) * az) / l2)); block = u < 1 - 0.32 / Math.sqrt(l2) && Math.hypot(camera.position.x + ax * u - c.pos.x, camera.position.y + ay * u - c.pos.y - 0.24, camera.position.z + az * u - c.pos.z) < 0.42; }
     ghost.value += ((block ? 0.86 : 0) - ghost.value) * Math.min(1, dt * 9); model.face.group.visible = ghost.value < 0.45;
     // Out of sight inside a cupboard or behind a curtain, but only for people. The player still sees their cat.
-    g.visible = showAlways !== false && !(stage && !me && Math.hypot(c.pos.x - stage.x, c.pos.z - stage.z) < 1.6); const f = model.face, a = model.anim.face;
+    g.visible = showAlways !== false && !(stage && !me && Math.hypot(c.pos.x - stage.x, c.pos.z - stage.z) < 1.6) && (!!stage || shadows || inSight(c.pos.x, c.pos.y + 0.3, c.pos.z, 0.85)); const f = model.face, a = model.anim.face;
     f.iris.emissiveIntensity += ((world.isNight ? 0.85 : 0) - f.iris.emissiveIntensity) * dt * 2; for (const e of f.eyes) e.scale.y = Math.max(0.09, Math.min(1.1, a.eye)); const w = 0.0045 + a.pupil * 0.0085; for (const p of f.pupils) p.scale.x = w;
     const mo = Math.max(0, a.mouth); f.mouth.scale.set(0.0085 + mo * 0.003, 0.001 + mo * 0.0115, 0.008 + mo * 0.003); f.mouth.visible = mo > 0.06;
   });
-  return <group ref={group}><primitive object={model.skin} />{fur && <primitive object={fur} />}</group>;
+  return <group ref={(g) => { group.current = g; restWhenHidden(g); }}><primitive object={model.skin} />{fur && <primitive object={fur} />}</group>;
 }

@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 /** One drawn icon set, so every symbol shares the same weight. */
 const P: Record<string, ReactNode> = {
   fish: <><path d="M3 12c3-5 9-6 14-1l4-4v10l-4-4c-5 5-11 4-14-1z" /><circle cx="8" cy="11" r="1.1" className="cut" /></>,
@@ -36,4 +36,4 @@ const P: Record<string, ReactNode> = {
   lock: <path d="M7 10V8a5 5 0 0 1 10 0v2h2v11H5V10zm2.600 0h4.800V8a2.400 2.400 0 0 0-4.800 0z" />,
   dot: <circle cx="12" cy="12" r="5" />,
 };
-export function Icon({ name, size = 18 }: { name: string; size?: number }) { return <svg className="icon" style={{ width: `${size / 16}rem`, height: `${size / 16}rem` }} viewBox="0 0 24 24" aria-hidden="true">{P[name] ?? P.paw}</svg>; }
+export const Icon = memo(function Icon({ name, size = 18 }: { name: string; size?: number }) { return <svg className="icon" style={{ width: `${size / 16}rem`, height: `${size / 16}rem` }} viewBox="0 0 24 24" aria-hidden="true">{P[name] ?? P.paw}</svg>; });

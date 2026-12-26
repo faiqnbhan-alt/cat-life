@@ -18,7 +18,7 @@ interface Push { x: number; z: number; d: number }
 /** Deepest push needed to free one circle, or null when it is clear. */
 function push(w: CollisionWorld, x: number, z: number, r: number, y0: number, y1: number, mid?: { x: number; z: number }): Push | null {
   let best: Push | null = null;
-  for (const b of w.boxes) {
+  for (const b of w.near(x, z)) {
     if (b.y1 <= y0 || b.y0 >= y1 || x + r <= b.x0 || x - r >= b.x1 || z + r <= b.z0 || z - r >= b.z1) continue;
     const cx = Math.max(b.x0, Math.min(x, b.x1)), cz = Math.max(b.z0, Math.min(z, b.z1)), dx = x - cx, dz = z - cz, l = Math.hypot(dx, dz);
     if (l >= r) continue;

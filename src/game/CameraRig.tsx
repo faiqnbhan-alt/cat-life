@@ -7,7 +7,8 @@ import { aimSeeThrough, doorFade } from '../environment/seeThrough';
 import { CATS } from '../config/cats';
 import { partAt, poseOf } from '../physics/body';
 import { audio } from '../audio/audio';
-import { cameraSpace, clipTo, coverOf, reach, solveCamera, viewBlocked } from './cameraMath';
+import { look } from './sight';
+import { cameraSpace, clipTo, coverOf, reach, nearSpace, solveCamera, viewBlocked } from './cameraMath';
 import { followYaw } from './follow';
 import { cam, padStick, photoMove, stick } from './input';
 import { useGame, world } from './store';
@@ -21,7 +22,7 @@ export function CameraRig() {
   const { camera } = useThree(), at = useRef(new THREE.Vector3(-5, 0.5, 1.5)), d = useRef(1.9), lift = useRef(0.32), hole = useRef(0), v = useMemo(() => new THREE.Vector3(), []), last = useRef(''), space = useMemo(() => cameraSpace(world.camCol.boxes), []);
   useFrame((s, dtRaw) => {
     const dt = Math.min(dtRaw, 0.05), st = useGame.getState(), t = s.clock.elapsedTime, k = (n: number): number => 1 - Math.exp(-n * dt), p = camera as THREE.PerspectiveCamera;
-    if (cam.free) { const [a, b, c0, x, y, z, f] = cam.free; camera.position.set(a, b, c0); camera.lookAt(x, y, z); if (f && p.fov !== f) { p.fov = f; p.updateProjectionMatrix(); } aimSeeThrough(camera, x, y, z, 0); return; }
+    if (cam.free) { const [a, b, c0, x, y, z, f] = cam.free; camera.position.set(a, b, c0); camera.lookAt(x, y, z); if (f && p.fov !== f) { p.fov = f; p.updateProjectionMatrix(); } aimSeeThrough(camera, x, y, z, 0); look(camera); return; }
     const looking = st.screen === 'characters' || st.screen === 'newgame', mode = looking ? 'look' : st.screen === 'photo' ? 'photo' : st.started ? 'play' : 'menu', cut = mode !== last.current; last.current = mode; cam.stage = looking ? STAGE : null;
     const c = world.cat, calm = st.settings.reducedMotion ? 0 : 1; let fov = 55;
     if (cut && mode === 'play') { if (world.clock < 1) { cam.yaw = c.yaw + Math.PI - 0.35; cam.pitch = 0.32; cam.idle = 0; } d.current = 1.9; lift.current = cam.pitch; }
@@ -41,8 +42,8 @@ export function CameraRig() {
       if (cam.centre > 0) { const q = Math.atan2(Math.sin(c.yaw + Math.PI - cam.yaw), Math.cos(c.yaw + Math.PI - cam.yaw)); cam.yaw += q * k(9); cam.pitch += (0.32 - cam.pitch) * k(9); cam.centre = Math.abs(q) < 0.02 ? 0 : cam.centre - dt; }
       else if (st.settings.follow && !busy && c.arcs.length === 0) cam.yaw = followYaw(cam.yaw, c.yaw, { idle: cam.idle, speed: c.speed, keys: stick.x === 0 && stick.y === 0 && padStick.x === 0 && padStick.y === 0, calm: !calm }, dt);
       const o = { x: bx, y: at.current.y, z: bz }, room = ROOM_BY_ID[roomAt(o.x, o.z)], skip = coverOf(world.camCol.boxes, c.pos); if (hid) skip.add(hid.furniture);
-      const q = { indoor: room.indoor, skip }, want = cam.dist * (st.settings.touch === 'on' || p.aspect < 0.8 ? 1.2 : 1), best = solveCamera(space, o, cam.yaw, cam.pitch, want, q);
-      lift.current += (best.pitch - lift.current) * k(best.pitch > lift.current ? 9 : 3.5); const free = reach(space, o, cam.yaw, lift.current, want, q); d.current = free < d.current ? free : d.current + (free - d.current) * k(3.2);
+      const q = { indoor: room.indoor, skip }, want = cam.dist * (st.settings.touch === 'on' || p.aspect < 0.8 ? 1.2 : 1), near = nearSpace(space, o, want), best = solveCamera(near, o, cam.yaw, cam.pitch, want, q);
+      lift.current += (best.pitch - lift.current) * k(best.pitch > lift.current ? 9 : 3.5); const free = reach(near, o, cam.yaw, lift.current, want, q); d.current = free < d.current ? free : d.current + (free - d.current) * k(3.2);
       const cp = Math.cos(lift.current), to = clipTo(space, o, { x: at.current.x + Math.sin(cam.yaw) * cp * d.current, y: Math.max(0.12, o.y + Math.sin(lift.current) * d.current), z: at.current.z + Math.cos(cam.yaw) * cp * d.current }, q);
       camera.position.set(to.x, to.y, to.z); fov = 55 + (c.state === 'Run' ? 5 * calm : 0);
     }
@@ -53,7 +54,7 @@ export function CameraRig() {
       const boxed = c.action?.spot?.furniture.startsWith('box') && c.phase !== 'go'; aimSeeThrough(camera, c.pos.x, c.pos.y + 0.22, c.pos.z, hole.current, boxed && !c.hidden ? 0.34 : 0.16);
       world.doors.forEach((q, i) => { const hit = doorDistance(q, camera.position) < 0.3 || pts.some((x) => doorBlocks(q, camera.position, x)); doorFade[i].value += ((hit ? 0.94 : 0) - doorFade[i].value) * k(hit ? 16 : 7); });
     } else { aimSeeThrough(camera, 0, 0, 0, 0); for (const f of doorFade) f.value = 0; }
-    camera.getWorldDirection(v); audio.ear = { x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw: Math.atan2(-v.x, -v.z) };
+    look(camera); camera.getWorldDirection(v); audio.ear = { x: camera.position.x, y: camera.position.y, z: camera.position.z, yaw: Math.atan2(-v.x, -v.z) };
   });
   return null;
 }

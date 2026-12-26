@@ -6,7 +6,8 @@ import { PROPS } from '../config/props';
 import type { HumanId } from '../game/types';
 import type { World } from '../game/world';
 import { HumanAnimator } from '../animations/humanAnimator';
-import { bake } from '../characters/merge';
+import { bake, restWhenHidden } from '../characters/merge';
+import { inSight } from '../game/sight';
 import { FurnitureBuilder } from '../environment/builder';
 import { mergeByMaterial } from '../environment/partGeometry';
 import { materials } from '../environment/materials';
@@ -50,7 +51,7 @@ const triplanar = (tex: THREE.Texture): THREE.MeshStandardMaterial => {
   return m;
 };
 
-export function HumanView({ world, id, look }: { world: World; id: HumanId; look: LookId }) {
+export function HumanView({ world, id, look, shadows }: { world: World; id: HumanId; look: LookId; /** People out of view still throw shadows into it. */ shadows: boolean }) {
   const group = useRef<THREE.Group>(null), cfg = HUMANS[id], scale = cfg.height / 1.7;
   const model = useMemo(() => {
     const L = LOOKS[look], m = buildHuman(cfg, L), f = face(L.hair === 'headscarf' || L.hair === 'long');
@@ -74,7 +75,7 @@ export function HumanView({ world, id, look }: { world: World; id: HumanId; look
     const block = world.controlled && ((u > 0.02 && u < 0.93 && off < 0.26) || Math.hypot(camera.position.x - h.pos.x, camera.position.z - h.pos.z) < 0.5); fade.current += ((block ? 0.16 : 1) - fade.current) * Math.min(1, dtRaw * 9);
     for (const m of [model.body, model.shirt, model.scarf]) { if (!m) continue; const mt = m.material as THREE.MeshStandardMaterial, see = fade.current < 0.97; if (mt.transparent !== see) { mt.transparent = see; mt.needsUpdate = true; } mt.opacity = see ? fade.current : 1; }
     model.f.g.visible = fade.current > 0.5; model.anim.update(h, Math.min(dtRaw, 0.05));
-    g.position.set(h.pos.x, h.pos.y, h.pos.z); g.rotation.y = h.yaw; g.scale.setScalar(scale);
+    g.visible = shadows || inSight(h.pos.x, h.pos.y + 0.9, h.pos.z, 1.5); g.position.set(h.pos.x, h.pos.y, h.pos.z); g.rotation.y = h.yaw; g.scale.setScalar(scale);
     const a = model.anim.face, f = model.f; for (const e of f.eyes) e.scale.y = Math.max(0.07, Math.min(1.25, a.eye));
     f.brows.forEach((b, i) => { const s = i ? -1 : 1; b.position.y = EYE_AT[1] + 0.036 - 1.45 + a.brow * 0.008 - Math.max(0, a.browIn) * 0.004; b.rotation.z = Math.PI / 2 - s * (0.1 - a.browIn * 0.42); });
     const op = a.open; f.smile.scale.set(1, op > 0.12 ? 0.02 : Math.abs(a.smile) * 0.75 + 0.08, 1); f.smile.rotation.z = a.smile >= 0 ? Math.PI * 1.1 : Math.PI * 0.1; f.smile.position.y = 1.51 - 1.45 + (a.smile >= 0 ? 0.008 * a.smile : -0.018); f.smile.visible = op <= 0.12;
@@ -84,5 +85,5 @@ export function HumanView({ world, id, look }: { world: World; id: HumanId; look
     model.quilt.visible = h.anim === 'sleep' && h.seatK > 0.95;
     const want = h.carry === 'prop' ? h.carryProp : null; if (want !== carried.current.type) { carried.current.g?.removeFromParent(); carried.current = { type: want, g: null }; if (want) { const b = new FurnitureBuilder(); PROPS[want].draw(b); const q = meshGroup(b); q.position.set(0, -0.12, 0.05); model.m.bones[H.hR].add(q); carried.current.g = q; } }
   });
-  return <group ref={group}><primitive object={model.body} /><primitive object={model.shirt} />{model.scarf && <primitive object={model.scarf} />}<primitive object={model.quilt} /></group>;
+  return <group ref={(g) => { group.current = g; restWhenHidden(g); }}><primitive object={model.body} /><primitive object={model.shirt} />{model.scarf && <primitive object={model.scarf} />}<primitive object={model.quilt} /></group>;
 }

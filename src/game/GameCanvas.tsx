@@ -67,8 +67,8 @@ export function GameCanvas() {
           <Daylight world={world} shadows={Q.shadows} shadowSize={Q.shadowSize} />
           {n > 0 && <HouseView world={world} reflections={Q.reflections} lamps={Q.lampShadows} />}{n > 1 && <Outdoors world={world} grass={Q.grass} />}{n > 2 && <><LivingDetails world={world} /><PawTrail world={world} /></>}
           {n > 2 && <PauseGate propIds={propIds} far={Q.far} rate={Q.physics} />}
-          {n > 3 && CAT_IDS.map((id) => <CatView key={id} world={world} id={id} coat={looks.coats[id] ?? CATS[id].coat} shells={Q.furShells} worn={looks.worn[id] ?? {}} />)}
-          {n > 4 && HUMAN_IDS.map((id) => <HumanView key={id} world={world} id={id} look={looks.looks[id] ?? HUMANS[id].look} />)}
+          {n > 3 && CAT_IDS.map((id) => <CatView key={id} world={world} id={id} coat={looks.coats[id] ?? CATS[id].coat} shells={Q.furShells} worn={looks.worn[id] ?? {}} shadows={Q.shadows} />)}
+          {n > 4 && HUMAN_IDS.map((id) => <HumanView key={id} world={world} id={id} look={looks.looks[id] ?? HUMANS[id].look} shadows={Q.shadows} />)}
           {n >= PIECES && <Ready go={go} fx={fx} composer={composer} />}
         </Suspense>
         {fx && <EffectComposer ref={composer} key={q} multisampling={q === 'ultra' ? 8 : 4}>{[<N8AO key="ao" aoRadius={0.55} distanceFalloff={0.6} intensity={3} quality={q === 'ultra' ? 'high' : 'performance'} halfRes={q !== 'ultra'} color="#2a1a22" />, ...(Q.bloom ? [<Bloom key="b" mipmapBlur intensity={0.35} luminanceThreshold={1.05} luminanceSmoothing={0.25} />] : []), <ToneMapping key="t" mode={ToneMappingMode.ACES_FILMIC} />]}</EffectComposer>}

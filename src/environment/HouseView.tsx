@@ -12,7 +12,7 @@ import { doorAngle } from './doors';
 import { doorFade, seeThrough } from './seeThrough';
 import { FurnitureBuilder } from './builder';
 import { GAPS } from '../config/skills';
-import { freeze } from '../characters/merge';
+import { rest } from '../characters/merge';
 
 const wallOf = (x: number, z: number): string => { const r = ROOMS.find((q) => q.id === roomAt(x, z)); return !r || !r.indoor ? '#fff4e0' : r.wall; };
 const c = new THREE.Color();
@@ -115,7 +115,7 @@ export function HouseView({ world, reflections, lamps }: { world: World; reflect
   }, []);
   const mats = materials(), wallMat = useMemo(() => seeThrough(new THREE.MeshStandardMaterial({ vertexColors: true, map: wallTexture(), bumpMap: wallTexture(), bumpScale: 0.4, roughness: 0.88 })), []);
   return (<>
-    <group ref={freeze}>
+    <group ref={rest}>
       <mesh geometry={walls} material={wallMat} castShadow receiveShadow />
       {[...trim].map(([m, g]) => <mesh key={m} geometry={g} material={mats[m]} castShadow receiveShadow />)}
       <mesh geometry={glass} renderOrder={3}><meshStandardMaterial color="#d6eef5" transparent opacity={0.16} roughness={0.03} depthWrite={false} side={THREE.DoubleSide} envMapIntensity={1.4} /></mesh>
