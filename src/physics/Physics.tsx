@@ -22,7 +22,7 @@ export function propLook(type: string): Look {
   const hit = looks.get(type); if (hit) return hit;
   solid ??= seeThrough(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.48 }));
   const b = new FurnitureBuilder(); PROPS[type].draw(b); const out: Look = [], rest: THREE.BufferGeometry[] = [];
-  mergeByMaterial([{ parts: b.parts }]).forEach((g, m) => { if (m === 'glass' || m === 'glow' || m === 'water' || m === 'metal') out.push({ mat: materials()[m], geo: g }); else rest.push(g); });
+  mergeByMaterial([{ parts: b.parts }]).forEach((g, m) => { if (m === 'glass' || m === 'glow' || m === 'water' || m === 'metal') out.push({ mat: materials()[m], geo: g }); else { g.deleteAttribute('softPos'); g.deleteAttribute('softNor'); rest.push(g); } });
   if (rest.length) out.unshift({ mat: solid, geo: mergeGeometries(rest) as THREE.BufferGeometry }); looks.set(type, out); return out;
 }
 

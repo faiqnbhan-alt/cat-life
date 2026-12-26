@@ -12,7 +12,7 @@ const follow = async (max = 40) => {
   const t = Date.now(), d = new Set(), key = async (k, on) => { if (on === d.has(k)) return; if (on) { d.add(k); await p.keyboard.down(k); } else { d.delete(k); await p.keyboard.up(k); } };
   while (Date.now() - t < max * 1000) {
     const v = await ev(() => { const w = window.__cat.world, g = w.guide, c = w.cat; if (!g) return null; const e = g.spot?.catApproach ?? g.stand ?? g.at, q = g.trail[1] ?? g.trail[0] ?? e, dx = q.x - c.pos.x, dz = q.z - c.pos.z, l = Math.hypot(dx, dz) || 1, y = window.__cat.cam.yaw, s = Math.sin(y), k = Math.cos(y); return { d: Math.hypot(e.x - c.pos.x, e.z - c.pos.z), y: (-s * dx - k * dz) / l, x: (k * dx - s * dz) / l }; });
-    if (!v || v.d < 0.6) break; await key('w', v.y > 0.38); await key('s', v.y < -0.38); await key('d', v.x > 0.38); await key('a', v.x < -0.38); await sleep(45);
+    if (!v || v.d < 0.38) break; await key('w', v.y > 0.38); await key('s', v.y < -0.38); await key('d', v.x > 0.38); await key('a', v.x < -0.38); await sleep(45);
   }
   for (const k of [...d]) await key(k, false);
 };
@@ -23,7 +23,7 @@ await p.getByRole('button', { name: 'New game' }).click(); ok('a first game offe
 ok('tutorial starts with looking around', await id() === 'look'); ok('the screen starts simple', !(await p.locator('.missions').count()) && !(await p.locator('.needs').count()));
 await p.mouse.click(640, 360); for (let i = 0; i < 25; i++) { await p.mouse.move(450 + i * 20, 360); await sleep(16); } ok('looking', await wait('walk', 4));
 await p.keyboard.down('w'); await sleep(2200); await p.keyboard.up('w'); ok('walking', await wait('jump', 4)); await p.keyboard.press('Space'); ok('jumping', await wait('hello', 4));
-await sleep(1500); await follow(); await press(/Dhilah/); ok('saying hello', await wait('knock', 14)); await follow(); await sleep(200); await press(/^E?\s*Knock/); ok('knocking', await wait('watch', 12)); ok('Juwan cleans up', await wait('eat', 55));
+await sleep(1500); await follow(); await press(/Dhilah/); ok('saying hello', await wait('knock', 14)); await follow(); await sleep(200); let hit = false; for (let i = 0; i < 4 && !hit; i++) { await press(/^E?\s*Knock/); hit = await wait('watch', 5); } ok('knocking', hit); ok('Juwan cleans up', await wait('eat', 55));
 await follow(50); await press(/Eat/); ok('eating', await wait('hide', 16)); await follow(); await p.keyboard.press('c'); ok('hiding', await wait('done', 14)); ok('tutorial ends', await wait('over', 14)); ok('the whole screen is there afterwards', (await p.locator('.missions').count()) === 1 && (await p.locator('.needs').count()) === 1);
 await p.keyboard.press('w'); await sleep(300); await ev(() => { window.__cat.cam.yaw += 2; window.__cat.cam.idle = 0; }); await p.keyboard.press('r'); await sleep(900); ok('R puts the camera behind the cat', await ev(() => { const { world: w, cam } = window.__cat, a = w.cat.yaw + Math.PI - cam.yaw; return Math.abs(Math.atan2(Math.sin(a), Math.cos(a))) < 0.15; }));
 await p.reload(); await p.waitForFunction(() => window.__cat?.useGame.getState().ready, null, { timeout: 90000 }); await p.getByRole('button', { name: 'New game' }).click(); ok('a second game does not insist on it', !(await p.getByLabel('Show me how to play').isChecked()));

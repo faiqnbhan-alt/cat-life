@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { Mat } from './builder';
 import { detailMaps } from './textures';
 import { seeThrough } from './seeThrough';
+import { softMaterial } from './softMaterial';
 
 /** Shared materials. Colour comes from the vertices, grain from the texture. */
 let mats: Record<Mat, THREE.MeshStandardMaterial> | null = null;
@@ -14,6 +15,7 @@ export function materials(): Record<Mat, THREE.MeshStandardMaterial> {
     glass: std('glass', 0.06, 0, { transparent: true, opacity: 0.42, depthWrite: false, envMapIntensity: 1.6 }), mirror: std('mirror', 0.08, 0.6, { envMapIntensity: 2 }), water: std('water', 0.05, 0.1, { transparent: true, opacity: 0.8 }),
     glow: std('glow', 0.6, 0, { emissive: '#ffcf87', emissiveIntensity: 0.25 }),
   };
+  softMaterial(mats.fabric, 5); softMaterial(mats.leaf, 1.6, { mottle: 0.3, wear: 0 }); softMaterial(mats.shag, 2.2, { mottle: 0.1, wear: 0 });
   for (const m of Object.values(mats)) seeThrough(m);
   return mats;
 }

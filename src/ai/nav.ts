@@ -1,8 +1,9 @@
 import type { Box } from '../environment/builder';
+import { NORTH } from '../environment/layout';
 
 export type NavKind = 'cat' | 'human';
 export interface P2 { x: number; z: number }
-const CELL = 0.12, X0 = -9.2, X1 = 10.6, Z0 = -6.2, Z1 = 15.2;
+const CELL = 0.12, X0 = -9.2, X1 = 11.2, Z0 = -7.8, Z1 = 15.2;
 const W = Math.ceil((X1 - X0) / CELL), H = Math.ceil((Z1 - Z0) / CELL);
 const SQ2 = Math.SQRT2;
 
@@ -35,7 +36,7 @@ export class NavGrid {
     for (const b of boxes) if (b.y0 < hi && b.y1 > lo) { mark(b, r, this.open, 0); mark(b, r + 0.16, near, 1); }
     for (let k = 0; k < W * H; k++) {
       const x = X0 + ((k % W) + 0.5) * CELL, z = Z0 + (Math.floor(k / W) + 0.5) * CELL;
-      const inHouse = x > -8 && x < 8 && z > -6 && z < 6, inBalc = x >= 8 && x < 10.4 && z > -2.6 && z < 2.8, inGarden = x > -9 && x < 8 && z >= 6 && z < 15;
+      const inHouse = x > -8 && x < 8 && z > NORTH && z < 6, inBalc = x >= 8 && x < 11 && z > -2.6 && z < 2.8, inGarden = x > -9 && x < 8 && z >= 6 && z < 15;
       if (!inHouse && !inBalc && !inGarden) this.open[k] = 0;
       this.cost[k] = near[k] ? 0.9 : 0;
     }

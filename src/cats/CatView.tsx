@@ -20,9 +20,9 @@ const black = new THREE.MeshStandardMaterial({ color: '#08080a', roughness: 0.12
 const ball = new THREE.SphereGeometry(1, 20, 14);
 const at = (o: THREE.Object3D, x: number, y: number, z: number): THREE.Object3D => { o.position.set(x, y - 0.3, z - 0.205); return o; };
 
-function makeFace(coat: CoatId): { group: THREE.Group; eyes: THREE.Group[]; pupils: THREE.Mesh[]; mouth: THREE.Mesh } {
+function makeFace(coat: CoatId): { group: THREE.Group; eyes: THREE.Group[]; pupils: THREE.Mesh[]; mouth: THREE.Mesh; iris: THREE.MeshStandardMaterial } {
   const group = new THREE.Group(), eyes: THREE.Group[] = [], pupils: THREE.Mesh[] = [];
-  const iris = new THREE.MeshStandardMaterial({ color: COATS[coat].eyes, roughness: 0.08 }), nose = new THREE.MeshStandardMaterial({ color: COATS[coat].skin, roughness: 0.45 });
+  const iris = new THREE.MeshStandardMaterial({ color: COATS[coat].eyes, roughness: 0.08, emissive: COATS[coat].eyes, emissiveIntensity: 0 }), nose = new THREE.MeshStandardMaterial({ color: COATS[coat].skin, roughness: 0.45 });
   for (const s of [1, -1]) {
     const e = new THREE.Group(); at(e, s * EYE[0], EYE[1], EYE[2]); e.rotation.y = s * 0.3; e.rotation.x = -0.06;
     const rim = new THREE.Mesh(ball, black); rim.scale.set(0.0208, 0.0208, 0.012); rim.position.z = -0.0015; const i = new THREE.Mesh(ball, iris); i.scale.set(0.0188, 0.0188, 0.0148); i.position.z = 0.0002;
@@ -37,7 +37,7 @@ function makeFace(coat: CoatId): { group: THREE.Group; eyes: THREE.Group[]; pupi
   for (const s of [1, -1]) for (let k = 0; k < 2; k++) { const m = new THREE.Mesh(wg, whisker); at(m, s * 0.03, 0.357, 0.292); m.scale.setScalar(0.6); m.rotation.set(0.6, 0, -s * (0.35 + k * 0.3)); still.add(m); }
   group.add(bake(still, 0.5));
   group.traverse((o) => { o.castShadow = false; });
-  return { group, eyes, pupils, mouth };
+  return { group, eyes, pupils, mouth, iris };
 }
 
 /** One cat: skinned body, fur shells, face and whatever it is wearing. */
@@ -77,7 +77,7 @@ export function CatView({ world, id, coat, shells, worn, showAlways }: { world: 
     ghost.value += ((block ? 0.86 : 0) - ghost.value) * Math.min(1, dt * 9); model.face.group.visible = ghost.value < 0.45;
     // Out of sight inside a cupboard or behind a curtain, but only for people. The player still sees their cat.
     g.visible = showAlways !== false && !(stage && !me && Math.hypot(c.pos.x - stage.x, c.pos.z - stage.z) < 1.6); const f = model.face, a = model.anim.face;
-    for (const e of f.eyes) e.scale.y = Math.max(0.09, Math.min(1.1, a.eye)); const w = 0.0045 + a.pupil * 0.0085; for (const p of f.pupils) p.scale.x = w;
+    f.iris.emissiveIntensity += ((world.isNight ? 0.85 : 0) - f.iris.emissiveIntensity) * dt * 2; for (const e of f.eyes) e.scale.y = Math.max(0.09, Math.min(1.1, a.eye)); const w = 0.0045 + a.pupil * 0.0085; for (const p of f.pupils) p.scale.x = w;
     const mo = Math.max(0, a.mouth); f.mouth.scale.set(0.0085 + mo * 0.003, 0.001 + mo * 0.0115, 0.008 + mo * 0.003); f.mouth.visible = mo > 0.06;
   });
   return <group ref={group}><primitive object={model.skin} />{fur && <primitive object={fur} />}</group>;

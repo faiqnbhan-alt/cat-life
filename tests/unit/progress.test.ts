@@ -40,7 +40,7 @@ describe('climbing', () => {
   /** Real jumps through the player controller: from, then each platform in turn. */
   const hop = (from: [number, number, number], ...to: [number, number, number][]): number => { const w = createWorld(); w.controlled = true; const c = w.cat; c.action = null; c.pos = { x: from[0], y: from[1], z: from[2] }; for (const [x, y, z] of to) { let best = -1; for (const wait of [0.05, 0.15, 0.3]) { const s = { ...c.pos }; c.yaw = Math.atan2(x - s.x, z - s.z); w.input.jump = true; for (let t = 0; t < 1.5; t += 1 / 60) { const dx = x - c.pos.x, dz = z - c.pos.z, d = Math.hypot(dx, dz), go = t > wait && d > 0.05; w.input.x = go ? dx / d * Math.min(1, d * 6) : 0; w.input.z = go ? dz / d * Math.min(1, d * 6) : 0; w.clock += 1 / 60; stepPlayer(w, c, 1 / 60); } best = c.pos.y; if (Math.abs(best - y) < 0.12) break; c.pos = s; c.vy = 0; c.grounded = true; } if (Math.abs(best - y) > 0.12) return best; } return c.pos.y; };
   it('reaches the bookshelf by the wall steps', () => expect(hop([-7.1, 0, 3.6], [-7.77, 0.7, 3.32], [-7.77, 1.3, 3.9], [-7.76, 1.89, 4.55])).toBeGreaterThan(1.8));
-  it('reaches the top of the fridge from the counter', () => expect(hop([-5.2, 0, -4.8], [-5.2, 0.9, -5.5], [-4.5, 1.76, -5.6])).toBeGreaterThan(1.7));
+  it('reaches the top of the fridge from the counter', () => expect(hop([-5.2, 0, -6.4], [-5.2, 0.9, -7.1], [-4.5, 1.76, -7.2])).toBeGreaterThan(1.7));
   it('reaches the top of the cat tree', () => expect(hop([6.6, 0, 3.4], [7.38, 0.6, 3.48], [7.46, 1.16, 3.96], [7.5, 1.73, 3.55])).toBeGreaterThan(1.65));
-  it('reaches the bathtub', () => expect(hop([0.8, 0, -5.0], [0.0, 0.14, -5.2])).toBeGreaterThan(0.1));
+  it('reaches the bathtub', () => expect(hop([0.8, 0, -6.5], [0.0, 0.14, -6.7])).toBeGreaterThan(0.1));
 });

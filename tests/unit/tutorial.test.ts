@@ -41,6 +41,16 @@ describe('reaching things', () => {
     }
     expect(missed).toEqual([]);
   });
+  it('works as soon as the paw prints run out, wherever the cat came from', () => {
+    const w = createWorld(); w.controlled = true; for (const c of ['tom', 'simba'] as const) w.cats[c].pos = { x: -7, y: 0, z: 13 }; const v = [...w.props.values()].find((p) => p.id.startsWith('coffee.vase'))!, missed: string[] = []; let tried = 0;
+    w.cat.pos = { x: -3, y: 0, z: 3 }; const e = standNear(w, v.pos);
+    for (const w1 of [0.38, 0.65]) for (let i = 0; i < 16; i++) {
+      const a = i * 0.3927, x = e.x + Math.sin(a) * w1, z = e.z + Math.cos(a) * w1; if (!w.nav.cat.ok(x, z)) continue;
+      w.cat.action = null; w.cat.pos = { x, y: 0, z }; w.cat.yaw = Math.atan2(e.x - x, e.z - z); guideTo(w, v.pos); w.guide!.stand = e; step(w, 0.05); if (w.guide!.trail.length) continue; tried++;
+      if (!interactions(w).some((q) => q.id === v.id)) missed.push(`${i}: ${Math.hypot(v.pos.x - x, v.pos.z - z).toFixed(2)} m`);
+    }
+    expect(tried).toBeGreaterThan(0); expect(missed).toEqual([]);
+  });
 });
 describe('paw trail', () => {
   it('never ends underneath the furniture', () => { const w = createWorld(), v = [...w.props.values()].find((p) => p.id.startsWith('coffee.vase'))!, e = standNear(w, v.pos); expect(w.col.ceiling(e.x, e.z, 0.05, 0.1)).toBe(Infinity); });

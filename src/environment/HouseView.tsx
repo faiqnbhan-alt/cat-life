@@ -3,7 +3,8 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { World } from '../game/world';
-import { ROOMS, WALLS, WALL_H, WALL_T, roomAt, type Opening, type WallLine } from './layout';
+import { HUMAN_IDS } from '../game/types';
+import { NORTH, ROOMS, WALLS, WALL_H, WALL_T, roomAt, type Opening, type WallLine } from './layout';
 import { FLOORS, floorTexture, scratchTexture, wallTexture } from './textures';
 import { mergeByMaterial } from './partGeometry';
 import { doorMaterials, materials, nightGlow } from './materials';
@@ -14,6 +15,8 @@ import { freeze } from '../characters/merge';
 
 const wallOf = (x: number, z: number): string => { const r = ROOMS.find((q) => q.id === roomAt(x, z)); return !r || !r.indoor ? '#fff4e0' : r.wall; };
 const c = new THREE.Color();
+/** Middle of the house, front to back. */
+const MID = (6 + NORTH) / 2;
 
 /** Walls are plain boxes. Each face takes the colour of the room it looks into. */
 function wallGeometry(): THREE.BufferGeometry {
@@ -89,12 +92,20 @@ export function HouseView({ world, reflections, lamps }: { world: World; reflect
   const floors = useMemo(() => ROOMS.filter((r) => r.floor !== 'grass').map((r) => { const f = FLOORS[r.floor], g = new THREE.PlaneGeometry(r.x1 - r.x0, r.z1 - r.z0); g.rotateX(-Math.PI / 2); g.translate((r.x0 + r.x1) / 2, r.id === 'balcony' ? 0.001 : 0, (r.z0 + r.z1) / 2); const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / f.size, p.getZ(i) / f.size); return { r, g, rough: f.rough }; }), []);
   const lampRefs = useRef<THREE.PointLight[]>([]);
   useEffect(() => { for (const m of Object.values(materials())) m.envMapIntensity = reflections ? 1 : 0.45; }, [reflections]);
-  useFrame(({ camera }) => {
-    const n = nightGlow.value; materials().glow.emissiveIntensity = 0.15 + n * 2.2;
-    // Only the lamps nearest the camera are lit. Every light costs time on every pixel.
-    ROOMS.filter((r) => r.lamp).map((r) => ({ r, d: Math.hypot((r.lamp as [number, number])[0] - camera.position.x, (r.lamp as [number, number])[1] - camera.position.z) })).sort((a, b) => a.d - b.d).slice(0, lampRefs.current.length).forEach((q, i) => { const l = lampRefs.current[i]; if (!l) return; const [x, z] = q.r.lamp as [number, number]; l.position.set(x, 2.25, z); l.intensity = n * 7.5; });
+  // People switch lights on where they are and off when they leave. The rest is moonlight.
+  const rooms = useMemo(() => ROOMS.filter((r) => r.lamp).map((r) => ({ r, on: 0, mat: new THREE.MeshStandardMaterial({ color: '#fff6e6', emissive: '#ffcf87', emissiveIntensity: 0.1, roughness: 0.5 }) })), []);
+  useFrame(({ camera }, dt) => {
+    materials().glow.emissiveIntensity = 0.15 + nightGlow.value * 2.2; const dusk = world.hour > 18.2 || world.hour < 6.6;
+    for (const q of rooms) { const want = dusk && HUMAN_IDS.some((i) => world.humans[i].room === q.r.id && world.humans[i].state !== 'Sleep') ? 1 : 0; q.on += (want - q.on) * Math.min(1, dt * (want ? 9 : 3)); q.mat.emissiveIntensity = 0.1 + q.on * 1.9; }
+    // Only the lamps nearest the camera cast light. Every light costs time on every pixel.
+    const near = rooms.filter((q) => q.on > 0.02).map((q) => ({ q, d: Math.hypot((q.r.lamp as [number, number])[0] - camera.position.x, (q.r.lamp as [number, number])[1] - camera.position.z) })).sort((a, b) => a.d - b.d);
+    lampRefs.current.forEach((l, i) => { const k = near[i]; if (!k) { l.intensity = 0; return; } const [x, z] = k.q.r.lamp as [number, number]; l.position.set(x, 2.2, z); l.intensity = k.q.on * 5.2; });
   });
-  const roof = useMemo(() => { const b = new FurnitureBuilder(); const T = '#b5533c'; b.box(16.9, 0.12, 6.9, 0, 3.75, -3.15, 'paint', T, { rx: -0.36 }).box(16.9, 0.12, 6.9, 0, 3.75, 3.15, 'paint', T, { rx: 0.36 }).box(17, 0.16, 0.3, 0, 4.98, 0, 'paint', '#8f3f2c'); for (let i = 0; i < 33; i++) for (const s of [1, -1]) b.box(0.07, 0.06, 6.9, -8.3 + i * 0.52, 3.84, s * 3.17, 'paint', '#a0472f', { rx: s * 0.36, round: 0 }); for (const s of [1, -1]) for (let k = 0; k < 6; k++) b.box(0.13, 0.42, 12 - k * 2.05, s * 8, 2.8 + k * 0.4, 0, 'paint', '#fff4e0', { round: 0 }); return mergeByMaterial([{ parts: b.parts }]); }, []);
+  const roof = useMemo(() => {
+    const b = new FurnitureBuilder(), T = '#b5533c', deep = 6 - NORTH, half = deep / 2 + 0.45, slope = half / Math.cos(0.36), rise = half * Math.tan(0.36), y = 2.56 + rise / 2;
+    for (const s of [1, -1]) { b.box(16.9, 0.12, slope, 0, y, MID + (s * half) / 2, 'paint', T, { rx: s * 0.36 }); for (let i = 0; i < 33; i++) b.box(0.07, 0.06, slope, -8.3 + i * 0.52, y + 0.09, MID + (s * half) / 2, 'paint', '#a0472f', { rx: s * 0.36, round: 0 }); for (let k = 0; k < 16; k++) b.box(0.13, rise / 16 + 0.004, 2 * half * (1 - (k + 1.6) / 16.6), s * 8, 2.56 + ((k + 0.5) * rise) / 16, MID, 'paint', '#fff4e0', { round: 0 }); }
+    b.box(17, 0.16, 0.3, 0, 2.56 + rise + 0.06, MID, 'paint', '#8f3f2c'); return mergeByMaterial([{ parts: b.parts }]);
+  }, []);
   const mats = materials(), wallMat = useMemo(() => seeThrough(new THREE.MeshStandardMaterial({ vertexColors: true, map: wallTexture(), bumpMap: wallTexture(), bumpScale: 0.4, roughness: 0.88 })), []);
   return (<>
     <group ref={freeze}>
@@ -102,13 +113,13 @@ export function HouseView({ world, reflections, lamps }: { world: World; reflect
       {[...trim].map(([m, g]) => <mesh key={m} geometry={g} material={mats[m]} castShadow receiveShadow />)}
       <mesh geometry={glass} renderOrder={3}><meshStandardMaterial color="#d6eef5" transparent opacity={0.16} roughness={0.03} depthWrite={false} side={THREE.DoubleSide} envMapIntensity={1.4} /></mesh>
       {floors.map(({ r, g, rough }) => <mesh key={r.id} geometry={g} receiveShadow><meshStandardMaterial map={floorTexture(r.floor)} color={r.tint} roughness={reflections ? rough : Math.max(0.5, rough)} bumpMap={floorTexture(r.floor)} bumpScale={r.floor === 'marble' ? 0.15 : 0.5} envMapIntensity={reflections ? 0.9 : 0.4} /></mesh>)}
-      <mesh position={[0, WALL_H + 0.05, 0]} castShadow receiveShadow><boxGeometry args={[16.14, 0.1, 12.14]} /><meshStandardMaterial color="#fffaf0" roughness={0.95} /></mesh>
+      <mesh position={[0, WALL_H + 0.05, MID]} castShadow receiveShadow><boxGeometry args={[16.14, 0.1, 6 - NORTH + 0.14]} /><meshStandardMaterial color="#fffaf0" roughness={0.95} /></mesh>
       {[...roof].map(([m, g]) => <mesh key={m} geometry={g} material={mats[m]} castShadow />)}
       {[...furniture].map(([m, g]) => <mesh key={m} geometry={g} material={mats[m]} castShadow={m !== 'glass' && m !== 'water'} receiveShadow />)}
     </group>
     <group><Doors world={world} /><Scars world={world} /><Television world={world} />
       {[0, 1, 2, 3].slice(0, lamps ? 4 : 2).map((i) => <pointLight key={i} ref={(l) => { if (l) lampRefs.current[i] = l; }} color="#ffcb8a" distance={9} decay={1.6} intensity={0} />)}
-      {ROOMS.filter((r) => r.lamp).map((r) => <mesh key={r.id} position={[(r.lamp as [number, number])[0], 2.42, (r.lamp as [number, number])[1]]} material={mats.glow}><Pendant /></mesh>)}
+      {rooms.map(({ r, mat }) => <mesh key={r.id} position={[(r.lamp as [number, number])[0], 2.42, (r.lamp as [number, number])[1]]} material={mat}><Pendant /></mesh>)}
     </group>
   </>);
 }

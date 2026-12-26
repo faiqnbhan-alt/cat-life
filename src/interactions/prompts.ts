@@ -36,7 +36,7 @@ export function interactions(w: World): Interaction[] {
   for (const m of w.messes) add(m.x, m.z, m.y, 0.65, 0.2, { id: `mess${m.id}`, label: MESS[m.type], icon: 'sparkle', make: () => A.buryMess(w, c, m) });
   for (const p of w.props.values()) {
     if (p.status !== 'home' && p.status !== 'displaced') continue; if (Math.abs(p.pos.x - c.pos.x) > 0.8 || Math.abs(p.pos.z - c.pos.z) > 0.8 || Math.abs(p.pos.y - c.pos.y) > 0.7) continue;
-    const d = PROPS[p.type]; add(p.pos.x, p.pos.z, p.pos.y, 0.6, d.toy ? 0.22 : 0.24, d.toy ? { id: p.id, label: `Play with the ${d.name}`, icon: 'ball', make: () => A.playToy(w, c, p) } : { id: p.id, label: `Knock the ${d.name}`, icon: 'paw', make: () => A.knock(w, c, p) });
+    const d = PROPS[p.type]; add(p.pos.x, p.pos.z, p.pos.y, 0.72, d.toy ? 0.22 : 0.24, d.toy ? { id: p.id, label: `Play with the ${d.name}`, icon: 'ball', make: () => A.playToy(w, c, p) } : { id: p.id, label: `Knock the ${d.name}`, icon: 'paw', make: () => A.knock(w, c, p) });
   }
   for (const id of HUMAN_IDS) {
     const h = w.humans[id], name = HUMANS[id].name; if (Math.abs(h.pos.y - c.pos.y) > 0.9) continue;

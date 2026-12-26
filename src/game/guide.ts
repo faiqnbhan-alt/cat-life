@@ -22,8 +22,8 @@ export function stepGuide(w: World): void {
   if (g.who) g.at = { ...g.who.pos };
   if (w.clock < g.next) return; g.next = w.clock + 0.4;
   const to = g.spot?.catApproach ?? (g.stand ??= g.who ? null : standNear(w, g.at)) ?? g.at, path = w.nav.cat.path(w.cat.pos, to); g.trail = [];
-  if (!path || dist2(w.cat.pos, to) < 0.7) return;
-  let from: P2 = w.cat.pos, left = GAP * 1.6;
+  if (!path || dist2(w.cat.pos, to) < 0.4) return;
+  let from: P2 = w.cat.pos, left = GAP;
   for (const p of path) {
     let d = Math.hypot(p.x - from.x, p.z - from.z);
     while (d > left) { from = { x: from.x + ((p.x - from.x) / d) * left, z: from.z + ((p.z - from.z) / d) * left }; if (w.nav.cat.ok(from.x, from.z)) g.trail.push(from); d -= left; left = GAP; if (g.trail.length > 90) return; }

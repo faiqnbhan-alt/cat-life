@@ -16,11 +16,25 @@ const grey = (v: number): string => `rgb(${v | 0},${v | 0},${v | 0})`;
 const speckle = (c: CanvasRenderingContext2D, s: number, r: () => number, n: number, lo: number, hi: number, a: number, w = 2): void => { c.globalAlpha = a; for (let i = 0; i < n; i++) { c.fillStyle = grey(lo + r() * (hi - lo)); c.fillRect(r() * s, r() * s, 1 + r() * w, 1 + r() * w); } c.globalAlpha = 1; };
 
 const wood: Paint = (c, s, r) => { c.fillStyle = '#f2f2f2'; c.fillRect(0, 0, s, s); for (let i = 0; i < 90; i++) { const x = r() * s, w = 1 + r() * 5; c.strokeStyle = `rgba(${r() < 0.5 ? '90,60,40' : '255,250,240'},${0.05 + r() * 0.13})`; c.lineWidth = w; c.beginPath(); for (let y = 0; y <= s; y += s / 16) c.lineTo(x + Math.sin((y / s) * Math.PI * 2 + i) * (2 + (i % 5)), y); c.stroke(); } };
-const fabric: Paint = (c, s, r) => { c.fillStyle = '#f0f0f0'; c.fillRect(0, 0, s, s); const n = 32, q = s / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const v = ((i + j) % 2 ? 236 : 214) + r() * 18; c.fillStyle = grey(v); c.fillRect(i * q, j * q, q - 1, q - 1); } };
-const rattan: Paint = (c, s) => { c.fillStyle = '#b9a58a'; c.fillRect(0, 0, s, s); const n = 8, q = s / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const h = (i + j) % 2; const g = c.createLinearGradient(i * q, j * q, h ? i * q : (i + 1) * q, h ? (j + 1) * q : j * q); g.addColorStop(0, '#c9b594'); g.addColorStop(0.5, '#ffffff'); g.addColorStop(1, '#c9b594'); c.fillStyle = g; c.fillRect(i * q + 2, j * q + 2, q - 4, q - 4); } };
+/** Threads over and under, each a little different, with a few thick ones. */
+const fabric: Paint = (c, s, r) => {
+  c.fillStyle = '#d9d9d9'; c.fillRect(0, 0, s, s); const n = 64, q = s / n, warp = Array.from({ length: n }, () => 222 + r() * 26), weft = Array.from({ length: n }, () => 218 + r() * 28);
+  for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const over = (i + j) % 2 === 0, v = (over ? warp[i] : weft[j]) + r() * 8; c.fillStyle = grey(v); if (over) c.fillRect(i * q + 0.6, j * q - 0.8, q - 1.2, q + 1.6); else c.fillRect(i * q - 0.8, j * q + 0.6, q + 1.6, q - 1.2); }
+};
+/** Woven cane: three directions of thin strips with small openings between them. */
+const rattan: Paint = (c, s) => {
+  c.fillStyle = '#a58c66'; c.fillRect(0, 0, s, s); const n = 8, q = s / n; c.lineCap = 'butt';
+  const strip = (w: number, col: string, off: number): void => { c.strokeStyle = col; c.lineWidth = w; for (let i = -1; i <= n; i++) { const p = i * q + off; c.beginPath(); c.moveTo(p, 0); c.lineTo(p, s); c.stroke(); c.beginPath(); c.moveTo(0, p); c.lineTo(s, p); c.stroke(); } };
+  const cross = (w: number, col: string): void => { c.strokeStyle = col; c.lineWidth = w; for (let i = -n; i <= n; i++) { c.beginPath(); c.moveTo(i * q, 0); c.lineTo(i * q + s, s); c.stroke(); c.beginPath(); c.moveTo(i * q + s, 0); c.lineTo(i * q, s); c.stroke(); } };
+  cross(q * 0.2, '#b79f78'); cross(q * 0.12, '#efe0c0'); for (const o of [0.36, 0.64]) { strip(q * 0.17, '#bfa77f', q * o); strip(q * 0.1, '#fff6df', q * o); }
+};
 const shag: Paint = (c, s, r) => { c.fillStyle = '#d8d8d8'; c.fillRect(0, 0, s, s); for (let i = 0; i < 9000; i++) { const x = r() * s, y = r() * s, a = r() * 6.28, l = 3 + r() * 7; c.strokeStyle = `rgba(${r() < 0.5 ? '120,116,118' : '255,255,255'},.32)`; c.lineWidth = 1.4; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); c.stroke(); } };
 const plaster: Paint = (c, s, r) => { c.fillStyle = '#fbfbfb'; c.fillRect(0, 0, s, s); speckle(c, s, r, 9000, 225, 255, 0.35, 3); };
-const leaf: Paint = (c, s, r) => { c.fillStyle = '#efefef'; c.fillRect(0, 0, s, s); for (let i = 0; i < 700; i++) { c.fillStyle = `rgba(${r() < 0.55 ? '60,95,40' : '255,255,200'},.22)`; c.beginPath(); c.ellipse(r() * s, r() * s, 5 + r() * 12, 3 + r() * 5, r() * 6, 0, 7); c.fill(); } };
+/** Many small overlapping leaves, each with a lit side. */
+const leaf: Paint = (c, s, r) => {
+  c.fillStyle = '#b9b9b9'; c.fillRect(0, 0, s, s);
+  for (let i = 0; i < 900; i++) { const x = r() * s, y = r() * s, a = r() * 6.28, l = 8 + r() * 10, v = 165 + r() * 90; for (const [ox, oy] of [[0, 0], [s, 0], [-s, 0], [0, s], [0, -s]]) { if (x + ox < -20 || x + ox > s + 20 || y + oy < -20 || y + oy > s + 20) continue; c.save(); c.translate(x + ox, y + oy); c.rotate(a); c.fillStyle = `rgb(${v * 0.92 | 0},${v | 0},${v * 0.8 | 0})`; c.beginPath(); c.ellipse(0, 0, l, l * 0.42, 0, 0, 7); c.fill(); c.strokeStyle = 'rgba(70,90,50,.35)'; c.lineWidth = 1; c.beginPath(); c.moveTo(-l, 0); c.lineTo(l, 0); c.stroke(); c.restore(); } }
+};
 const paper: Paint = (c, s, r) => { c.fillStyle = '#fafafa'; c.fillRect(0, 0, s, s); speckle(c, s, r, 3000, 210, 255, 0.4, 2); for (let y = 0; y < s; y += 8) { c.fillStyle = 'rgba(120,90,50,.05)'; c.fillRect(0, y, s, 3); } };
 
 export const FLOORS: Record<string, { size: number; paint: Paint; bump?: Paint; rough: number }> = {
@@ -45,5 +59,5 @@ export const floral = (): THREE.CanvasTexture => paint('floral', 512, (c, s, r) 
 export const scratchTexture = (): THREE.CanvasTexture => paint('scratch', 256, (c, s, r) => { c.clearRect(0, 0, s, s); for (let i = 0; i < 4; i++) { const x = 45 + i * 52; c.strokeStyle = 'rgba(250,240,220,.95)'; c.lineCap = 'round'; for (let w = 0; w < 3; w++) { c.lineWidth = 13 - w * 4; c.strokeStyle = ['rgba(60,40,30,.55)', 'rgba(250,240,220,.9)', 'rgba(110,80,60,.6)'][w]; c.beginPath(); c.moveTo(x, 18 + i * 7); c.quadraticCurveTo(x + 14, s * 0.5, x - 6 + r() * 8, s - 24 - i * 9); c.stroke(); } } });
 
 export function detailMaps(): Record<Mat, THREE.CanvasTexture | null> {
-  return { wood: paint('wood', 512, wood), fabric: paint('fabric', 256, fabric), rattan: paint('rattan', 256, rattan), shag: paint('shag', 512, shag), paint: null, metal: null, glass: null, ceramic: null, plastic: null, leaf: paint('leaf', 256, leaf), glow: null, paper: paint('paper', 256, paper), mirror: null, water: null };
+  return { wood: paint('wood', 512, wood), fabric: paint('fabric', 512, fabric), rattan: paint('rattan', 512, rattan), shag: paint('shag', 512, shag), paint: null, metal: null, glass: null, ceramic: null, plastic: null, leaf: paint('leaf', 512, leaf), glow: null, paper: paint('paper', 256, paper), mirror: null, water: null };
 }

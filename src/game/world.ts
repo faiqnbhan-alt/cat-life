@@ -128,14 +128,14 @@ export class World {
   /** Puts everyone and everything back to a fresh morning. */
   resetLife(): void {
     this.clock = 0; this.minutes = TIME.startHour * 60; this.chaos = 0; this.messes = []; this.damage = {}; this.scars = {}; this.nextEvent = 45; this.hs.phase = 'off'; this.laser = null; this.tutorial?.skip(); this.guide = null; this.tvOn = false;
-    const cp: Record<CatId, [number, number]> = { bella: [-4.6, 1.9], tom: [-2.6, 2.4], simba: [-3.4, 3.4] };
+    const cp: Record<CatId, [number, number]> = { bella: [-4.6, 3.0], tom: [3.0, 4.2], simba: [6.4, 3.0] };
     CAT_IDS.forEach((id, i) => {
       const [x, z] = cp[id];
       this.cats[id] = {
         id, pos: { x, y: 0, z }, tuck: 0, vy: 0, grounded: true, crouch: false, yaw: 0.4 * i, speed: 0, dist: 0, state: 'Idle', anim: 'sit', animT: 0,
         needs: { hunger: 72 - i * 5, thirst: 74 - i * 4, energy: [86, 62, 95][i], hygiene: 80 - i * 4, toilet: 78 - i * 6, happiness: 75, affection: 70 },
         rel: id === 'bella' ? { fahim: 50, dhilah: 62, juwan: 32 } : id === 'tom' ? { fahim: 46, dhilah: 55, juwan: 38 } : { fahim: 50, dhilah: 50, juwan: 42 },
-        action: null, phase: 'go', actT: 0, path: null, pathI: 0, repath: 0, stuck: 0, arcs: [], cool: {}, decideAt: 1 + i, hidden: null, room: 'living', emote: null, look: null, stepAcc: 0, oneShot: null, stats: {}, follow: null, zoom: 0,
+        action: null, phase: 'go', actT: 0, path: null, pathI: 0, repath: 0, stuck: 0, arcs: [], cool: {}, decideAt: 1 + i, hidden: null, room: roomAt(x, z), emote: null, look: null, stepAcc: 0, oneShot: null, stats: {}, follow: null, zoom: 0,
       };
     });
     const hp: Record<HumanId, [number, number]> = { fahim: [-1.8, 1.4], dhilah: [6.4, 1.6], juwan: [3.3, -1.6] };

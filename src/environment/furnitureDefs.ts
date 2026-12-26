@@ -126,7 +126,7 @@ export const FURNITURE: Record<string, Def> = {
   },
   counter(b, o) {
     const w = o.w ?? 2;
-    b.sbox(w, 0.78, 0.56, 0, 0.47, 0, 'paint', o.color ?? '#3f8f86').box(w - 0.02, 0.08, 0.48, 0, 0.04, -0.02, 'plastic', '#2c3336').solid(w, 0.08, 0.56, 0, 0, 0);
+    b.sbox(w, 0.78, 0.56, 0, 0.47, 0, 'paint', o.color ?? '#83aca1').box(w - 0.02, 0.08, 0.48, 0, 0.04, -0.02, 'plastic', '#2c3336').solid(w, 0.08, 0.56, 0, 0, 0);
     b.sbox(w + 0.01, 0.045, 0.62, 0, 0.885, 0.02, 'ceramic', '#f4f2ec', { round: 0.012 });
     const n = Math.max(1, Math.round(w / 0.5));
     for (let i = 0; i < n; i++) { const x = -w / 2 + (i + 0.5) * (w / n); b.box(w / n - 0.025, 0.7, 0.018, x, 0.47, 0.288, 'paint', o.color ?? '#3f8f86').box(0.12, 0.014, 0.02, x, 0.76, 0.306, 'metal', '#d8b25a'); }

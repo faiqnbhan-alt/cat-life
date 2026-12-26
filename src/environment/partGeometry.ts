@@ -4,7 +4,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { Mat, Part } from './builder';
 
 /** Turns furniture descriptions into merged geometry, one batch per material. */
-const UV_SCALE: Partial<Record<Mat, number>> = { wood: 0.9, fabric: 5, rattan: 7, paint: 1, shag: 2.2, paper: 2, leaf: 3, ceramic: 1 };
+/** These are blended from three directions in the shader, so the pattern flows round curves. */
+export const SOFT: ReadonlySet<Mat> = new Set<Mat>(['fabric', 'leaf', 'shag']);
+const UV_SCALE: Partial<Record<Mat, number>> = { wood: 0.9, fabric: 5, rattan: 9, paint: 1, shag: 2.2, paper: 2, leaf: 3, ceramic: 1 };
 const col = new THREE.Color(), n = new THREE.Vector3(), v = new THREE.Vector3();
 
 export function partGeometry(p: Part): THREE.BufferGeometry {
@@ -27,6 +29,7 @@ export function partGeometry(p: Part): THREE.BufferGeometry {
     }
   }
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  if (SOFT.has(p.mat)) { const sp = new Float32Array(pos.count * 3); for (let i = 0; i < pos.count; i++) { sp[i * 3] = pos.getX(i) + off; sp[i * 3 + 1] = pos.getY(i) + off * 0.7; sp[i * 3 + 2] = pos.getZ(i) + off * 1.3; } g.setAttribute('softPos', new THREE.BufferAttribute(sp, 3)); g.setAttribute('softNor', nor.clone()); }
   col.set(p.color); const cs = new Float32Array(pos.count * 3); for (let i = 0; i < pos.count; i++) { cs[i * 3] = col.r; cs[i * 3 + 1] = col.g; cs[i * 3 + 2] = col.b; } g.setAttribute('color', new THREE.BufferAttribute(cs, 3));
   const e = new THREE.Euler(p.rot[0], p.rot[1], p.rot[2], 'YXZ'); g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(...p.pos), new THREE.Quaternion().setFromEuler(e), new THREE.Vector3(1, 1, 1)));
   return g;

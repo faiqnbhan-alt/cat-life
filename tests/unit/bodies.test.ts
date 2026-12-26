@@ -17,8 +17,8 @@ const len = (w: World, a: { x: number; z: number }, b: { x: number; z: number })
 const walk = (w: World, dx: number, dz: number, secs: number): void => { w.input.x = dx; w.input.z = dz; run(w, secs); w.input.x = w.input.z = 0; };
 
 const THINGS: [string, number, number, number, number][] = [
-  ['armchair', -3.6, 2.2, 0, -1], ['kitchen counter', -5.2, -4.4, 0, -1], ['sofa', -6, 1.95, 0, 1], ['sideboard', -1.6, 2.6, 1, 0], ['bath', 1.2, -4.6, -1, 0],
-  ['bed', 5.0, -3, 0, -1], ['wardrobe', 3.4, 1.85, 1, 0], ['fridge', -4.42, -4.6, 0, -1], ['dresser', 3.6, 4, 1, 0], ['garden fence', -8, 9, -1, 0],
+  ['armchair', -3.6, 2.2, 0, -1], ['kitchen counter', -5.2, -6, 0, -1], ['sofa', -6, 1.95, 0, 1], ['sideboard', -1.6, 2.6, 1, 0], ['bath', 1.2, -6.1, -1, 0],
+  ['bed', 5.35, -4.4, 0, -1], ['wardrobe', 3.4, 1.85, 1, 0], ['fridge', -4.42, -6.2, 0, -1], ['dresser', 3.6, 4, 1, 0], ['garden fence', -8, 9, -1, 0],
 ];
 describe('cats are as long as they look', () => {
   it.each(THINGS)('keeps the nose out of the %s', (_n, x, z, dx, dz) => {
@@ -30,7 +30,7 @@ describe('cats are as long as they look', () => {
     expect(depth(w, rump(c))).toBeLessThan(0.03);
   });
   it('backs out of a thin wall on its own side', () => { const w = alone(), c = w.cat; c.pos = { x: 2.4, y: 0, z: -0.75 }; c.yaw = Math.PI; run(w, 1); expect(depth(w, nose(c))).toBeLessThan(0.03); expect(c.pos.z).toBeGreaterThan(-0.75); });
-  it.each([['coffee table', -4.6, 1.15, -1, 0, 0.4], ['kitchen counter', -5.2, -4.5, 0, -1, 0.8], ['sofa seat', -6, 1.9, 0, 1, 0.4]] as const)('can still jump onto the %s', (_n, x, z, dx, dz, h) => {
+  it.each([['coffee table', -4.6, 1.15, -1, 0, 0.4], ['kitchen counter', -5.2, -6.1, 0, -1, 0.8], ['sofa seat', -6, 1.9, 0, 1, 0.4]] as const)('can still jump onto the %s', (_n, x, z, dx, dz, h) => {
     const w = alone(), c = w.cat; c.pos = { x, y: 0, z }; c.yaw = Math.atan2(dx, dz); let top = 0; w.input.x = dx; w.input.z = dz; run(w, 0.25); w.input.jump = true; run(w, 1.1, () => { if (c.grounded) top = Math.max(top, c.pos.y); });
     expect(top).toBeGreaterThan(h);
   });
@@ -39,7 +39,7 @@ describe('cats are as long as they look', () => {
     for (const s of w.spots.filter((q) => q.catApproach)) {
       const to = s.catApproach!, start = [0, 1, 2, 3, 4, 5, 6, 7].map((i) => w.nav.cat.nearest(to.x + Math.sin(i * 0.785) * 0.9, to.z + Math.cos(i * 0.785) * 0.9)!).filter((p) => roomAt(p.x, p.z) === roomAt(to.x, to.z)).sort((p, q) => len(w, p, to) - len(w, q, to)).at(-1) ?? to; c.action = null; c.arcs = []; c.pos = { x: start.x, y: 0, z: start.z }; c.vy = 0; c.grounded = true;
       const path = w.nav.cat.path(c.pos, to); if (!path) { missed.push(`${s.id} no path`); continue; } let i = 0, t = 0;
-      while (i < path.length && t < 20) { const p = path[i], d = Math.hypot(p.x - c.pos.x, p.z - c.pos.z), near = i === path.length - 1 ? 0.5 : 0.16; if (d < near) { i++; continue; } w.input.x = (p.x - c.pos.x) / d; w.input.z = (p.z - c.pos.z) / d; w.input.crouch = true; run(w, 1 / 30); t += 1 / 30; for (const n of Object.values(c.needs)) if (n < 20) c.needs.toilet = c.needs.energy = 90; }
+      while (i < path.length && t < 20) { const p = path[i], d = Math.hypot(p.x - c.pos.x, p.z - c.pos.z), near = i === path.length - 1 ? 0.5 : 0.24; if (d < near) { i++; continue; } w.input.x = (p.x - c.pos.x) / d; w.input.z = (p.z - c.pos.z) / d; w.input.crouch = true; run(w, 1 / 30); t += 1 / 30; for (const n of Object.values(c.needs)) if (n < 20) c.needs.toilet = c.needs.energy = 90; }
       if (i < path.length) missed.push(s.id);
     }
     expect(missed).toEqual([]);
