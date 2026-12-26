@@ -1,6 +1,7 @@
 import { CHAOS, EXP, EXP_FATIGUE, MAX_LEVEL, expForLevel } from '../config/balance';
 import { ACHIEVEMENTS } from '../achievements/achievements';
 import { checkMissions } from '../missions/missions';
+import { keepMemory } from '../missions/stories';
 import { ITEMS, ITEM_BY_ID } from '../inventory/items';
 import { TOY_TYPES } from '../config/props';
 import { CARE, thriving } from '../game/care';
@@ -74,7 +75,11 @@ export function wireProgress(w: World): void {
     if (collect(p, 'rooms', e.room)) gain(EXP.room, 'New room discovered'); check();
   });
   bus.on('hid', (e) => { if (!mine(e)) return; const p = w.progress; bump(p, 'hide'); act('hide'); const fresh = collect(p, 'hideSpots', e.spot); collect(p, 'weekSpots', e.spot); if (e.type === 'box') collect(p, 'boxes', e.spot); gain(fresh ? EXP.hide : 5, fresh ? 'New hiding place' : 'Hidden', fresh ? undefined : 'hide'); check(); });
-  bus.on('hideWon', () => { bump(w.progress, 'hideWins'); act('hideWin'); gain(EXP.hideWin, 'Won hide and seek'); check(); });
+  bus.on('skill', (e) => { if (!mine(e)) return; if (collect(w.progress, 'skills', e.id)) { gain(EXP.skill, 'Special skill'); bus.emit('sound', { name: 'collect' }); } act('skill'); check(); });
+  bus.on('storyStep', () => gain(EXP.storyStep, 'Story'));
+  bus.on('storyDone', (e) => { keepMemory(w, e.id); gain(EXP.story, 'Story finished'); bus.emit('sound', { name: 'mission' }); check(); });
+  bus.on('hideWon', (e) => { bump(w.progress, 'hideWins'); act('hideWin'); gain(EXP.hideWin + Math.min(4, e.close ?? 0) * EXP.closeCall, 'Won hide and seek'); check(); });
+  bus.on('closeCall', () => { bump(w.progress, 'closeCalls'); check(); });
   bus.on('hideLost', () => { bump(w.progress, 'hideLosses'); gain(5, 'Good try', 'hideLost'); check(); });
   bus.on('interactedHuman', (e) => { if (!mine(e)) return; const p = w.progress; bump(p, `human.${e.human}`); collect(p, 'humans', e.human); act('human'); gain(EXP.human, 'Human contact', `human.${e.human}`); check(); });
   bus.on('petted', (e) => { if (!mine(e)) return; collect(w.progress, 'pettedBy', e.human); bump(w.progress, 'petted'); bump(w.progress, `human.${e.human}`); collect(w.progress, 'humans', e.human); check(); });

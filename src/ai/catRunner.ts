@@ -19,11 +19,12 @@ function climb(w: World, c: Cat, to: V3, furniture?: string): void {
 }
 function stepArc(w: World, c: Cat, dt: number): boolean {
   const a = c.arcs[0]; if (!a) return false;
-  if (a.t === 0) { w.bus.emit('jump', { cat: c.id, pos: c.pos }); }
+  if (a.t === 0 && !a.crawl) { w.bus.emit('jump', { cat: c.id, pos: c.pos }); }
   a.t = Math.min(1, a.t + dt / a.dur);
   c.yaw = turnTo(c.yaw, angleTo(a.from, a.to), dt * 14);
   c.pos.x = a.from.x + (a.to.x - a.from.x) * a.t; c.pos.z = a.from.z + (a.to.z - a.from.z) * a.t;
   c.pos.y = a.from.y + (a.to.y - a.from.y) * a.t + a.h * 4 * a.t * (1 - a.t);
+  if (a.crawl) { const v = dist2(a.from, a.to) / a.dur; c.state = 'Walk'; c.anim = 'walk'; c.crouch = true; c.speed = v; c.dist += v * dt; if (a.t >= 1) { c.arcs.shift(); c.crouch = false; c.speed = 0; } return true; }
   c.state = 'Jump'; c.anim = 'jump'; c.speed = 0; c.grounded = false;
   if (a.t >= 1) { c.pos.y = a.to.y; c.grounded = true; c.vy = 0; c.arcs.shift(); w.bus.emit('land', { cat: c.id, pos: c.pos, drop: Math.max(0, a.from.y - a.to.y) }); }
   return true;

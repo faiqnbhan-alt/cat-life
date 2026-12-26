@@ -2,10 +2,13 @@ import { NEEDS, TIME, CHAOS } from '../config/balance';
 import { CATS } from '../config/cats';
 import { HUMANS } from '../config/humans';
 import { PROPS, propHalfHeight } from '../config/props';
+import { HEAVY } from '../config/skills';
+import type { Box } from '../environment/builder';
 import { buildHouse, roomAt, COLLECTIBLES, type House } from '../environment/layout';
 import { makeDoors, type Door } from '../environment/doors';
 import type { Guide } from './guide';
 import type { Tutorial } from './tutorial';
+import type { Treasure } from '../missions/stories';
 import { CollisionWorld } from '../physics/collision';
 import { NavGrid, type P2 } from '../ai/nav';
 import { EventBus } from './events';
@@ -39,7 +42,7 @@ export interface CatAction {
   /** Player actions that last until they move. */
   hold?: boolean;
 }
-export interface Arc { from: V3; to: V3; t: number; dur: number; h: number }
+export interface Arc { from: V3; to: V3; t: number; dur: number; h: number; /** Creeping flat along the floor, not jumping. */ crawl?: boolean }
 export interface Cat {
   id: CatId; pos: V3; vy: number; grounded: boolean; crouch: boolean; yaw: number; speed: number; dist: number;
   state: CatState; anim: CatAnim; animT: number;
@@ -83,11 +86,16 @@ export interface PropState {
 export interface Bowl { id: string; kind: 'food' | 'water'; level: number; spot: Spot; endless: boolean }
 export interface HideSeek {
   phase: 'off' | 'count' | 'seek' | 'won' | 'lost'; seeker: HumanId; t: number; total: number; checked: string[]; suspect: P2 | null; seen: number; casual: boolean; checks: number; hint: string;
+  /** 0 to 1. */ breath: number; /** Holding it right now. */ still: boolean; /** Cannot hold it again until then. */ gasp: number; /** Somebody is looking exactly here. */ near: boolean;
+  close: number; /** How often each place was looked into with the cat inside. */ looked: Record<string, number>;
+  bells: number; bell: { from: P2; to: P2; at: number; dur: number; rang: boolean } | null;
 }
 export interface Scar { x: number; y: number; z: number; yaw: number }
 
 export class World {
   house: House; col: CollisionWorld; camCol: CollisionWorld; nav: { cat: NavGrid; human: NavGrid };
+  /** Heavy things that stand in the way until they are pushed over. */
+  heavy: Record<string, Box>;
   bus = new EventBus(); doors: Door[] = makeDoors();
   /** Seconds of play. */
   clock = 0;
@@ -97,24 +105,27 @@ export class World {
   player: CatId = 'bella';
   /** False in menus: the player's cat then lives its own life. */
   controlled = false;
-  input = { x: 0, z: 0, run: false, jump: false, crouch: false };
+  input = { x: 0, z: 0, run: false, jump: false, crouch: false, /** Held down: stay perfectly still while hidden. */ hold: false };
   bowls: Bowl[]; spots: Spot[]; spotById: Record<string, Spot>;
   damage: Record<string, number> = {}; scars: Record<string, Scar[]> = {};
   props = new Map<string, PropState>();
   messes: Mess[] = []; private messId = 1;
   chaos = 0; tvOn = false;
-  hs: HideSeek = { phase: 'off', seeker: 'fahim', t: 0, total: 0, checked: [], suspect: null, seen: 0, casual: false, checks: 0, hint: '' };
+  hs: HideSeek = { phase: 'off', seeker: 'fahim', t: 0, total: 0, checked: [], suspect: null, seen: 0, casual: false, checks: 0, hint: '', breath: 1, still: false, gasp: 0, near: false, close: 0, looked: {}, bells: 0, bell: null };
   progress: Progress = newProgress();
   /** The guided start, while it runs. */ tutorial: Tutorial | null = null; /** Paw prints on the floor. */ guide: Guide | null = null;
+  /** Family stories: which step has begun, when the next one may start, what lies on the floor and what is in the cat's mouth. */
+  storyLive = ''; storyNext = false; storyAt = 14; find: { what: Treasure; at: V3 } | null = null; holding: Treasure | null = null;
   nextEvent = 45; lastEvent = '';
   butterflies: V3[] = [{ x: -3, y: 0.7, z: 9 }, { x: 2, y: 0.8, z: 12 }, { x: 5, y: 0.6, z: 8 }];
   laser: { pos: P2; until: number } | null = null;
 
   constructor() {
     this.house = buildHouse();
-    this.col = new CollisionWorld(this.house.boxes);
+    this.heavy = Object.fromEntries(HEAVY.map((h) => [h.id, { x0: h.x - h.r, x1: h.x + h.r, y0: 0, y1: h.h, z0: h.z - h.r, z1: h.z + h.r, f: h.id, cam: false, see: false }]));
+    const all = [...this.house.boxes, ...Object.values(this.heavy)]; this.col = new CollisionWorld(all.slice());
     this.camCol = new CollisionWorld([...this.house.boxes, ...this.house.veils]);
-    this.nav = { cat: new NavGrid(this.house.boxes, 'cat'), human: new NavGrid(this.house.boxes, 'human') };
+    this.nav = { cat: new NavGrid(all, 'cat'), human: new NavGrid(all, 'human') };
     this.spots = this.house.spots;
     for (const s of this.spots) {
       s.catApproach = this.nav.cat.nearest(s.pos.x, s.pos.z) ?? undefined;
@@ -128,7 +139,7 @@ export class World {
 
   /** Puts everyone and everything back to a fresh morning. */
   resetLife(): void {
-    this.clock = 0; this.minutes = TIME.startHour * 60; this.chaos = 0; this.messes = []; this.damage = {}; this.scars = {}; this.nextEvent = 45; this.hs.phase = 'off'; this.laser = null; this.tutorial?.skip(); this.guide = null; this.tvOn = false;
+    this.clock = 0; this.minutes = TIME.startHour * 60; this.chaos = 0; this.messes = []; this.damage = {}; this.scars = {}; this.nextEvent = 45; this.hs.phase = 'off'; this.laser = null; this.tutorial?.skip(); this.guide = null; this.tvOn = false; this.storyLive = ''; this.storyNext = false; this.storyAt = 14; this.find = null; this.holding = null;
     const cp: Record<CatId, [number, number]> = { bella: [-4.6, 3.0], tom: [3.0, 4.2], simba: [6.4, 3.0] };
     CAT_IDS.forEach((id, i) => {
       const [x, z] = cp[id];
@@ -147,6 +158,7 @@ export class World {
     for (const b of this.bowls) b.level = b.kind === 'food' ? 70 : 85;
     this.props.clear();
     for (const p of this.house.props) this.addProp(p.id, p.type, p.x, p.y, p.z, p.yaw);
+    for (const h of HEAVY) this.addProp(h.id, h.type, h.x, 0, h.z, h.x);
   }
   addProp(id: string, type: string, x: number, baseY: number, z: number, yaw = 0): PropState {
     const y = baseY + propHalfHeight(PROPS[type]) + 0.004;
@@ -191,7 +203,7 @@ export class World {
   /** Can this person see this cat right now? */
   humanSees(h: Human, c: Cat, range = 7, fov = 1.25): boolean {
     if (h.state === 'Sleep' || c.hidden) return false;
-    const d = dist2(h.pos, c.pos); if (d > range) return false;
+    const d = dist2(h.pos, c.pos); if (d > range * (c.crouch && c.speed < 1 ? 0.62 : 1)) return false;
     if (d > 0.7) { let a = angleTo(h.pos, c.pos) - h.yaw; a = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(a) > fov) return false; }
     return this.col.canSee({ x: h.pos.x, y: 1.35, z: h.pos.z }, { x: c.pos.x, y: c.pos.y + 0.2, z: c.pos.z });
   }

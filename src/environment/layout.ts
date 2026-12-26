@@ -1,6 +1,7 @@
 import { FurnitureBuilder, type Box, type Part } from './builder';
 import { FURNITURE, type Opts } from './furnitureDefs';
 import type { RoomId, Spot } from '../game/types';
+import { HIGH } from '../config/skills';
 
 export interface Room { id: RoomId; name: string; x0: number; x1: number; z0: number; z1: number; wall: string; floor: 'marble' | 'tile' | 'wood' | 'carpet' | 'deck' | 'grass' | 'check'; tint: string; indoor: boolean; lamp?: [number, number] }
 /** The back wall of the house. */
@@ -71,6 +72,8 @@ export const PLACEMENTS: Placement[] = [
   // Cat café (feeding)
   p('matFood', 'mat', 5.38, 3.4, 0), p('food1', 'foodBowl', 5.36, 2.75, 1), p('food2', 'foodBowl', 5.36, 3.35, 1, { color: '#ffb930' }), p('food3', 'foodBowl', 5.36, 3.95, 1, { color: '#7a5aa8' }), p('water1', 'waterBowl', 5.36, 4.5, 1), p('water2', 'waterBowl', 5.36, 2.25, 1),
   p('foodCab', 'foodCabinet', 5.28, 1.45, 1), p('catTree', 'catTree', 7.4, 3.7, 3), p('postCafe', 'scratchPost', 7.6, 1.6, 0), p('toys', 'toyBasket', 7.62, 5.3, 0), p('boxCafe', 'catBox', 5.4, 5.5, 0, { label: 'Cat food box', accent: '#3f8f86' }),
+  // Only Simba gets up here without help
+  ...HIGH.map((s) => p(s.id, 'highShelf', s.x, s.z, s.r, { label: s.prop })),
   // Pictures and clocks
   p('art1', 'art', -0.58, 3.4, 3, { label: 'hills', w: 0.9, h: 0.6 }), p('art2', 'art', -0.58, 1.75, 3, { label: 'paws', color: '#ffe3a6' }), p('art3', 'art', -7.92, -0.6, 1, { label: 'clock' }), p('art4', 'art', -0.58, -5.6, 3, { label: 'fish', w: 0.8, h: 0.55, color: '#8fd0e6' }),
   p('art8', 'art', 6.4, -7.52, 0, { label: 'hills', w: 1.0, h: 0.5, color: '#ffd9b0' }),

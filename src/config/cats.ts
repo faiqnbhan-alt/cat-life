@@ -18,7 +18,7 @@ export interface CatConfig {
   scale: number; chub: number; tailThick: number; fluff: number; voice: number;
   /** AI weights, 0 to 2. 1 is an ordinary cat. */
   traits: { curious: number; lazy: number; foodie: number; energetic: number; mischief: number; affectionate: number; social: number };
-  speed: number;
+  speed: number; /** Take-off speed, 1 is an ordinary cat. */ jump: number;
   /** Hours when this cat likes to nap, so the three never share one schedule. */
   napHours: [number, number][];
   likes: string[];
@@ -29,18 +29,18 @@ export const CATS: Record<CatId, CatConfig> = {
     id: 'bella', name: 'Bella', tagline: 'Curious, cuddly and always up to something',
     coat: 'whiteBlack', scale: 1.12, chub: 1, tailThick: 1, fluff: 1.1, voice: 1.12,
     traits: { curious: 1.7, lazy: 0.7, foodie: 0.9, energetic: 1, mischief: 1.7, affectionate: 1.6, social: 1 },
-    speed: 1, napHours: [[13, 15], [23, 5]], likes: ['Shiny things', 'Tall shelves', 'Dhilah'],
+    speed: 1, jump: 1, napHours: [[13, 15], [23, 5]], likes: ['Shiny things', 'Tall shelves', 'Dhilah'],
   },
   tom: {
     id: 'tom', name: 'Tom', tagline: 'Professional napper, part-time food critic',
     coat: 'blackWhite', scale: 1.24, chub: 1.28, tailThick: 1.25, fluff: 1, voice: 0.78,
     traits: { curious: 0.6, lazy: 1.9, foodie: 1.9, energetic: 0.45, mischief: 0.6, affectionate: 0.9, social: 0.7 },
-    speed: 0.86, napHours: [[10, 12], [14, 17], [21, 6]], likes: ['Dinner', 'Second dinner', 'Boxes that fit'],
+    speed: 0.86, jump: 1, napHours: [[10, 12], [14, 17], [21, 6]], likes: ['Dinner', 'Second dinner', 'Boxes that fit'],
   },
   simba: {
     id: 'simba', name: 'Simba', tagline: 'Small lion, enormous ideas',
     coat: 'orangeWhite', scale: 1.02, chub: 0.88, tailThick: 0.9, fluff: 1.15, voice: 1.3,
     traits: { curious: 1.4, lazy: 0.45, foodie: 1, energetic: 1.9, mischief: 1.3, affectionate: 1, social: 1.7 },
-    speed: 1.14, napHours: [[12, 13], [2, 6]], likes: ['Running', 'Anything that moves', 'Juwan’s mop'],
+    speed: 1.14, jump: 1.17, napHours: [[12, 13], [2, 6]], likes: ['Running', 'Anything that moves', 'Juwan’s mop'],
   },
 };

@@ -30,16 +30,20 @@ export function propLook(type: string): Look {
 const moving = new Map<string, { o: THREE.Object3D; left: number }>();
 const shown = new Map<string, { o: THREE.Object3D; p: PropState }>();
 const Prop = memo(function Prop({ p, world }: { p: PropState; world: World }) {
-  const d = PROPS[p.type], body = useRef<RapierRigidBody>(null), vis = useRef<THREE.Group>(null), prev = useRef(0), last = useRef(-1), was = useRef(true), look = useMemo(() => propLook(p.type), [p.type]);
+  const d = PROPS[p.type], body = useRef<RapierRigidBody>(null), vis = useRef<THREE.Group>(null), prev = useRef(0), frame = useRef(-1), last = useRef(-1), was = useRef(true), look = useMemo(() => propLook(p.type), [p.type]);
   const q = useMemo(() => new THREE.Quaternion(), []), up = useMemo(() => new THREE.Vector3(0, 1, 0), []);
   useBeforePhysicsStep(() => {
     const b = body.current; if (!b) return; const live = p.status === 'home' || p.status === 'displaced';
     if (live !== was.current) { was.current = live; b.setEnabled(live); }
     const root = vis.current?.parent; if (root && (p.reset || !b.isSleeping())) { root.matrixAutoUpdate = false; moving.set(p.id, { o: root, left: 4 }); }
-    if (p.reset) { p.reset = false; b.setTranslation(p.pos, true); b.setRotation(q.setFromAxisAngle(up, p.homeYaw), true); b.setLinvel({ x: 0, y: 0, z: 0 }, true); b.setAngvel({ x: 0, y: 0, z: 0 }, true); p.impulses.length = 0; prev.current = 0; last.current = world.clock; return; }
+    if (p.reset) { p.reset = false; if (d.heavy) b.setBodyType(p.status === 'home' ? 1 : 0, true); b.setTranslation(p.pos, true); b.setRotation(q.setFromAxisAngle(up, p.homeYaw), true); b.setLinvel({ x: 0, y: 0, z: 0 }, true); b.setAngvel({ x: 0, y: 0, z: 0 }, true); p.impulses.length = 0; prev.current = 0; last.current = world.clock; return; }
     if (!live) return;
+    // Fixed until now, so it has no mass to push against yet: set it falling instead.
+    if (d.heavy && p.impulses.length) { const { x, z } = p.impulses[0], h = d.size[1]; p.impulses.length = 0; b.setBodyType(0, true); b.setLinvel({ x: x * h * 6, y: 0.2, z: z * h * 6 }, true); b.setAngvel({ x: z * 6, y: 0, z: -x * 6 }, true); }
     for (const i of p.impulses) { b.applyImpulse(i, true); b.applyTorqueImpulse({ x: i.z * 0.018, y: 0.002, z: -i.x * 0.018 }, true); } p.impulses.length = 0;
-    if (b.isSleeping()) { p.speed = 0; return; } const v = b.linvel(); prev.current = Math.hypot(v.x, v.y, v.z); propMoved(world, p, b.translation(), prev.current);
+    if (b.isSleeping()) { p.speed = 0; return; } const v = b.linvel(), now = Math.hypot(v.x, v.y, v.z);
+    // Landings are reported once per frame, but a slow device takes several steps per frame. Keep the fastest one, or nothing would ever break there.
+    prev.current = frame.current === world.clock ? Math.max(prev.current, now) : now; frame.current = world.clock; propMoved(world, p, b.translation(), now);
   });
   const props = { mass: d.mass, friction: d.friction ?? FRICTION[d.sound], restitution: d.bounce ?? BOUNCE[d.sound] };
   return (

@@ -1,6 +1,6 @@
 import { hide, setAction, groom, sleep, accident } from '../interactions/catActions';
 import { hideNear } from '../interactions/prompts';
-import { hsActive, startHideSeek } from '../ai/hideSeek';
+import { hsActive, startHideSeek, throwBell } from '../ai/hideSeek';
 import { callLaser } from './sim';
 import { hasPerk } from '../inventory/items';
 import { Steer } from './follow';
@@ -8,6 +8,8 @@ import { audio } from '../audio/audio';
 import { changeCat, toast, useGame, world } from './store';
 import { leadTo, worstNeed } from './care';
 import { guideTo } from './guide';
+import { leadStory, storyLead } from '../missions/stories';
+import { NEEDS } from '../config/balance';
 import type { NeedId } from './types';
 import { t } from '../i18n';
 
@@ -19,7 +21,7 @@ export const cam = {
   /** Where the character screens show the cat, whatever it was doing. */ stage: null as { x: number; z: number; yaw: number } | null,
 };
 const steer = new Steer();
-export const stick = { x: 0, y: 0, run: false };
+export const stick = { x: 0, y: 0, run: false, hold: false };
 const keys = new Set<string>();
 let canvas: HTMLElement | null = null;
 let dragging = false;
@@ -27,9 +29,13 @@ const playing = (): boolean => useGame.getState().screen === 'playing';
 export const isTouch = (): boolean => { const t = useGame.getState().settings.touch; return t === 'on' || (t === 'auto' && typeof matchMedia !== 'undefined' && matchMedia('(pointer: coarse)').matches); };
 export function lookBy(dx: number, dy: number, k = 1): void { const s = useGame.getState().settings; const by = -dx * 0.0032 * s.sensitivity * k; cam.yaw += by; steer.look(by); world.tutorial?.looked(by); if (Math.abs(dx) + Math.abs(dy) > 0.5) { cam.idle = 0; cam.centre = 0; } cam.pitch = Math.max(-0.12, Math.min(1.15, cam.pitch + dy * 0.0026 * s.sensitivity * k * (s.invertY ? -1 : 1))); }
 
+/** Hidden while somebody is looking: Space and E mean something else. */
+export const sneaky = (): boolean => hsActive(world) && !!world.cat.hidden;
 export const actions = {
-  jump(): void { world.input.jump = true; },
-  interact(): void { const s = useGame.getState(), p = s.prompts[s.pick]; if (world.cat.action) { if (world.cat.phase === 'do' && world.cat.action.hold) setAction(world, world.cat, null); return; } if (p) { setAction(world, world.cat, p.make()); s.set({ prompts: [], pick: 0 }); } },
+  /** While hiding from somebody, the same key holds your breath instead. */
+  jump(): void { if (sneaky()) return; world.input.jump = true; },
+  bell(): void { if (sneaky() && !throwBell(world, cam.yaw + Math.PI)) toast({ kind: 'notice', title: t('No bells left'), icon: 'ball' }, 2); },
+  interact(): void { const s = useGame.getState(), p = s.prompts[s.pick]; if (sneaky()) { actions.bell(); return; } if (world.cat.action) { if (world.cat.phase === 'do' && world.cat.action.hold) setAction(world, world.cat, null); return; } if (p) { setAction(world, world.cat, p.make()); s.set({ prompts: [], pick: 0 }); } },
   cycle(): void { const s = useGame.getState(); if (s.prompts.length > 1) s.set({ pick: (s.pick + 1) % s.prompts.length }); },
   meow(): void { const c = world.cat; if (c.action && c.phase === 'do' && c.action.kind === 'hide') { audio.meow(c.id, c.pos); world.noise(c.pos, 5, c.id, 'meow'); return; } if (c.action || !world.cooled(c, 'meowKey')) return; world.setCool(c, 'meowKey', 0.7); c.oneShot = { anim: 'meow', until: world.clock + 0.75 }; world.bus.emit('meow', { cat: c.id, player: true, pos: c.pos }); if (hsActive(world)) world.noise(c.pos, 5, c.id, 'meow'); for (const o of Object.values(world.cats)) if (o !== c && o.state !== 'Sleep' && Math.hypot(o.pos.x - c.pos.x, o.pos.z - c.pos.z) < 3) { o.look = { x: c.pos.x, y: 0.3, z: c.pos.z }; if (Math.random() < 0.4) world.emote(o, 'note'); } },
   hide(): void { const c = world.cat; if (c.action?.kind === 'hide') { setAction(world, c, null); return; } if (c.action) setAction(world, c, null); const s = hideNear(world); if (s) { setAction(world, c, hide(world, c, s, 9999)); world.input.crouch = false; } else world.input.crouch = !world.input.crouch; },
@@ -40,7 +46,10 @@ export const actions = {
   seek(): void { if (hsActive(world) && !world.hs.casual) return; startHideSeek(world); useGame.setState({ hsResult: null }); },
   /** Paw prints to whatever helps with one need. Asking again takes them away. */
   seekNeed(n: NeedId): void { if (world.tutorial || hsActive(world)) return; if (world.guide?.need === n) { guideTo(world, null); return; } if (n === 'hygiene') { actions.groom(); return; } leadTo(world, n); },
-  need(): void { const n = world.guide?.need ?? worstNeed(world.cat); if (!world.guide?.need && world.cat.needs[n] > 78) { toast({ kind: 'notice', title: t('Nothing needed right now'), icon: 'smile' }, 2.5); return; } actions.seekNeed(n); },
+  /** Paw prints to the next thing in the family story, on and off. */
+  story(): void { if (world.tutorial || hsActive(world)) return; if (world.guide && !world.guide.need) { guideTo(world, null); return; } leadStory(world); },
+  /** One key for "where do I go?": first what the cat needs, then the story. */
+  need(): void { const n = world.guide?.need ?? worstNeed(world.cat); if (!world.guide?.need && world.cat.needs[n] > NEEDS[n].low && (storyLead(world) || (world.guide && !world.guide.need))) { actions.story(); return; } if (!world.guide?.need && world.cat.needs[n] > 78) { toast({ kind: 'notice', title: t('Nothing needed right now'), icon: 'smile' }, 2.5); return; } actions.seekNeed(n); },
   goals(): void { const s = useGame.getState(); s.set({ goals: !s.goals }); },
   switchCat(): void { changeCat(); cam.centre = 0.9; },
   centre(): void { cam.centre = 0.9; },
@@ -48,7 +57,7 @@ export const actions = {
 };
 const KEYMAP: Record<string, () => void> = { Space: actions.jump, KeyE: actions.interact, KeyQ: actions.cycle, KeyF: actions.meow, KeyC: actions.hide, Tab: actions.switchCat, KeyZ: actions.nap, KeyG: actions.groom, KeyT: actions.naughty, KeyL: actions.laser, KeyH: actions.seek, KeyR: actions.centre, KeyV: actions.need, KeyM: actions.goals, KeyN: () => world.tutorial?.skip() };
 
-export function releaseAll(): void { keys.clear(); stick.x = stick.y = 0; stick.run = false; world.input.x = world.input.z = 0; world.input.run = false; world.input.jump = false; dragging = false; }
+export function releaseAll(): void { keys.clear(); stick.x = stick.y = 0; stick.run = stick.hold = false; world.input.hold = false; world.input.x = world.input.z = 0; world.input.run = false; world.input.jump = false; dragging = false; }
 export function lockPointer(): void { if (!canvas || isTouch()) return; try { const r = canvas.requestPointerLock() as unknown as Promise<void> | undefined; r?.catch?.(() => undefined); } catch { /* the drag fallback still works */ } }
 export function attachInput(el: HTMLElement): () => void {
   canvas = el; let wasLocked = false;
@@ -75,5 +84,6 @@ export function attachInput(el: HTMLElement): () => void {
 /** Turns held keys and the joystick into a direction relative to the camera. */
 export function readMovement(): void {
   let x = stick.x, y = stick.y; if (keys.has('KeyD') || keys.has('ArrowRight')) x += 1; if (keys.has('KeyA') || keys.has('ArrowLeft')) x -= 1; if (keys.has('KeyW') || keys.has('ArrowUp')) y += 1; if (keys.has('KeyS') || keys.has('ArrowDown')) y -= 1;
+  world.input.hold = sneaky() && (keys.has('Space') || stick.hold);
   const analog = stick.x !== 0 || stick.y !== 0, m = steer.move(x, y, cam.yaw, analog ? '' : `${x},${y}`); world.input.x = m.x; world.input.z = m.z; world.input.run = keys.has('ShiftLeft') || keys.has('ShiftRight') || stick.run;
 }

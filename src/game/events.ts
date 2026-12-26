@@ -19,7 +19,11 @@ export interface GameEvents {
   litterUsed: { cat: CatId; player: boolean };
   roomEntered: { cat: CatId; room: RoomId; player: boolean };
   hid: { cat: CatId; player: boolean; spot: string; type: HideType };
-  hideWon: { cat: CatId; seeker: HumanId };
+  /** A cat used the thing only it can do. */
+  skill: { cat: CatId; player: boolean; id: string };
+  hideWon: { cat: CatId; seeker: HumanId; close?: number };
+  /** Somebody looked straight at a hidden cat that held its breath. */
+  closeCall: { cat: CatId; seeker: HumanId };
   hideLost: { cat: CatId; seeker: HumanId };
   interactedHuman: { cat: CatId; human: HumanId; player: boolean; kind: string };
   petted: { cat: CatId; human: HumanId; player: boolean };
@@ -44,6 +48,9 @@ export interface GameEvents {
   missionDone: { id: string; title: string };
   notice: { text: string; icon?: string };
   activity: { kind: string; player: boolean };
+  storyStart: { id: string; who: HumanId };
+  storyStep: { id: string; step: number };
+  storyDone: { id: string; who: HumanId };
   tutorialDone: Record<string, never>;
 }
 

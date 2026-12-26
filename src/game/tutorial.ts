@@ -14,7 +14,7 @@ export const STEPS: Step[] = [
   { id: 'look', title: 'Look around', keys: ['Mouse'], touch: 'Drag anywhere', help: 'Click the game first, then move the mouse' },
   { id: 'walk', title: 'Take a walk', keys: ['W', 'A', 'S', 'D'], touch: 'Use the joystick', help: 'The camera follows you by itself' },
   { id: 'jump', title: 'Jump', keys: ['Space'], touch: 'Tap Jump', help: 'You can jump onto sofas, tables and shelves' },
-  { id: 'hello', title: 'Say good morning to Dhilah', keys: ['E'], touch: 'Tap Interact', help: 'Follow the paw prints and stand next to her' },
+  { id: 'hello', title: 'Say good morning to Dhilah', keys: ['E'], touch: 'Tap Interact', help: 'Follow the paw prints and stand close' },
   { id: 'knock', title: 'Knock the vase off the table', keys: ['E'], touch: 'Tap Interact', help: 'Q picks a different thing when several are close' },
   { id: 'watch', title: 'Watch what Juwan does', keys: [], touch: '', help: 'Messes raise the chaos. Juwan brings it down again' },
   { id: 'eat', title: 'Time for breakfast', keys: ['E'], touch: 'Tap Interact', help: 'Follow the paw prints to the cat café' },

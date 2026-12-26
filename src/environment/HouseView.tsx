@@ -11,6 +11,7 @@ import { doorMaterials, materials, nightGlow } from './materials';
 import { doorAngle } from './doors';
 import { doorFade, seeThrough } from './seeThrough';
 import { FurnitureBuilder } from './builder';
+import { GAPS } from '../config/skills';
 import { freeze } from '../characters/merge';
 
 const wallOf = (x: number, z: number): string => { const r = ROOMS.find((q) => q.id === roomAt(x, z)); return !r || !r.indoor ? '#fff4e0' : r.wall; };
@@ -56,6 +57,12 @@ function trims(): FurnitureBuilder {
   }
   return b;
 }
+/** Mouse-hole doors for Bella. The dark panel hides whatever has already gone through. */
+function gaps(): FurnitureBuilder {
+  const b = new FurnitureBuilder(), H = 0.2, R = 0.125, trim = '#b98352';
+  for (const g of GAPS) for (const s of [1, -1]) { const x = g.at.x + s * (WALL_T / 2), z = g.at.z; b.torus(R + 0.012, 0.014, x, H, z, 'wood', trim, { ry: Math.PI / 2 }).box(0.03, H, 0.03, x, H / 2, z - R - 0.012, 'wood', trim).box(0.03, H, 0.03, x, H / 2, z + R + 0.012, 'wood', trim).cyl(R, R, 0.04, x, H, z, 'paper', '#120c0b', { rz: Math.PI / 2, seg: 28 }).box(0.04, H, R * 2, x, H / 2, z, 'paper', '#120c0b', { round: 0 }); }
+  return b;
+}
 function glassPanes(): THREE.BufferGeometry {
   const l: THREE.BufferGeometry[] = []; const pane = (w: WallLine, o: Opening, a: number, b: number): void => { const g = new THREE.PlaneGeometry(b - a, o.y1 - o.y0); if (w.axis === 'z') g.rotateY(Math.PI / 2); g.translate(w.axis === 'x' ? (a + b) / 2 : w.at, (o.y0 + o.y1) / 2, w.axis === 'x' ? w.at : (a + b) / 2); l.push(g); };
   for (const w of WALLS) for (const o of w.open) { if (o.type === 'window') pane(w, o, o.from, o.to); if (o.type === 'slider') pane(w, o, o.from, (o.from + o.to) / 2); } return mergeGeometries(l) as THREE.BufferGeometry;
@@ -87,7 +94,7 @@ function Television({ world }: { world: World }) {
 }
 
 export function HouseView({ world, reflections, lamps }: { world: World; reflections: boolean; lamps: boolean }) {
-  const walls = useMemo(wallGeometry, []), trim = useMemo(() => mergeByMaterial([{ parts: trims().parts }]), []), glass = useMemo(glassPanes, []);
+  const walls = useMemo(wallGeometry, []), trim = useMemo(() => mergeByMaterial([{ parts: trims().parts }, { parts: gaps().parts }]), []), glass = useMemo(glassPanes, []);
   const furniture = useMemo(() => mergeByMaterial(world.house.parts), [world]);
   const floors = useMemo(() => ROOMS.filter((r) => r.floor !== 'grass').map((r) => { const f = FLOORS[r.floor], g = new THREE.PlaneGeometry(r.x1 - r.x0, r.z1 - r.z0); g.rotateX(-Math.PI / 2); g.translate((r.x0 + r.x1) / 2, r.id === 'balcony' ? 0.001 : 0, (r.z0 + r.z1) / 2); const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / f.size, p.getZ(i) / f.size); return { r, g, rough: f.rough }; }), []);
   const lampRefs = useRef<THREE.PointLight[]>([]);

@@ -54,7 +54,7 @@ export interface Spot {
   humanApproach?: { x: number; z: number };
 }
 
-export type MessType = 'poop' | 'puddle' | 'shards' | 'fluff' | 'spill' | 'rubbish' | 'paws';
+export type MessType = 'poop' | 'puddle' | 'shards' | 'fluff' | 'spill' | 'rubbish' | 'paws' | 'laundry' | 'soil';
 export interface Mess {
   id: number;
   type: MessType;

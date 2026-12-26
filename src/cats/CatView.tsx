@@ -12,6 +12,9 @@ import { wornMaterial } from '../environment/materials';
 import { seeThrough } from '../environment/seeThrough';
 import { cam } from '../game/input';
 import { WEARABLES } from './wearables';
+import { TREASURES } from './treasures';
+import { FurnitureBuilder } from '../environment/builder';
+import type { Treasure } from '../missions/stories';
 import { B, EYE, buildCat } from './catRig';
 import type { Slot } from '../progression/progress';
 
@@ -68,7 +71,11 @@ export function CatView({ world, id, coat, shells, worn, showAlways }: { world: 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, model]);
 
+  // Whatever the story has put in its mouth.
+  const bite = useMemo(() => { const g = new THREE.Group(), of: Record<string, THREE.Group> = {}; g.position.set(0, -0.012, 0.137); for (const k of Object.keys(TREASURES) as Treasure[]) { const b = new FurnitureBuilder(), q = (of[k] = new THREE.Group()); TREASURES[k](b); mergeByMaterial([{ parts: b.parts }]).forEach((geo, mat) => { const m = new THREE.Mesh(geo, wornMaterial(mat)); m.castShadow = true; q.add(m); }); q.visible = false; g.add(q); } return { g, of }; }, []);
+  useEffect(() => { model.rig.bones[B.head].add(bite.g); return () => { bite.g.removeFromParent(); }; }, [model, bite]);
   useFrame(({ camera }, dtRaw) => {
+    for (const k in bite.of) bite.of[k].visible = world.player === id && world.controlled && world.holding === k;
     const c = world.cats[id], g = group.current; if (!g) return; const dt = Math.min(dtRaw, 0.05); furTime.value = world.clock;
     model.anim.update(c, dt, world.isNight ? 1 : 0);
     const me = world.player === id, stage = cam.stage; if (stage && me) { g.position.set(stage.x, 0, stage.z); g.rotation.y = stage.yaw; } else { g.position.set(c.pos.x, c.pos.y, c.pos.z); g.rotation.y = c.yaw; } g.scale.setScalar(cfg.scale);

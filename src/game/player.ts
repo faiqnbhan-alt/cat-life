@@ -5,6 +5,7 @@ import { legsApart, poseOf } from '../physics/body';
 import { setAction } from '../interactions/catActions';
 import { hasPerk } from '../inventory/items';
 import { speedFactor } from './care';
+import { jumpFactor } from './skills';
 import { clamp, dist2, turnTo, type Cat, type World } from './world';
 
 /** Direct control of the player's cat. */
@@ -21,7 +22,7 @@ export function stepPlayer(w: World, c: Cat, dt: number): void {
   const top = (c.crouch ? MOVE.crouch : run ? MOVE.run : MOVE.walk) * CATS[c.id].speed * mag * speedFactor(c) * (hasPerk(w.progress, 'zoom') && run ? 1.12 : 1);
   if (moving) c.speed += clamp(top - c.speed, -MOVE.accel * dt, MOVE.accel * (c.grounded ? 1 : 0.4) * dt); else c.speed = Math.max(0, c.speed - MOVE.accel * (c.grounded ? 1.3 : 0.25) * dt);
   if (moving) c.yaw = turnTo(c.yaw, Math.atan2(inp.x, inp.z), dt * MOVE.turn);
-  if (inp.jump && c.grounded) { c.vy = hasPerk(w.progress, 'spring') ? MOVE.superJump : MOVE.jump; c.grounded = false; c.oneShot = null; w.need(c, 'energy', -0.15); w.bus.emit('jump', { cat: c.id, pos: c.pos }); }
+  if (inp.jump && c.grounded) { c.vy = (hasPerk(w.progress, 'spring') ? MOVE.superJump : MOVE.jump) * jumpFactor(c); c.grounded = false; c.oneShot = null; w.need(c, 'energy', -0.15); w.bus.emit('jump', { cat: c.id, pos: c.pos }); }
   inp.jump = false;
   const bx = c.pos.x, bz = c.pos.z, wasUp = !c.grounded;
   const r = moveCat(w.col, c, Math.sin(c.yaw) * c.speed * dt, Math.cos(c.yaw) * c.speed * dt, dt, moving, poseOf(c));

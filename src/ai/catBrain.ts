@@ -1,3 +1,4 @@
+import { nearGap, squeeze } from '../game/skills';
 import { NEEDS } from '../config/balance';
 import { CATS } from '../config/cats';
 import { PROPS } from '../config/props';
@@ -62,6 +63,9 @@ export function options(w: World, c: Cat): Option[] {
   add('explore', 0.34 * t.curious + (night ? -0.1 : 0.05), 14, () => { const r = pick(ROOMS); return A.wander(w, c, rand(r.x0 + 0.5, r.x1 - 0.5), rand(r.z0 + 0.5, r.z1 - 0.5), run && Math.random() < 0.4); });
   add('window', 0.3 * t.curious * (night ? 0.5 : 1), 80, () => { const s = closest(w, c, w.spots.filter((x) => x.kind === 'window'), () => rand(0, 5)); return s ? A.sitAt(w, c, s, rand(8, 18)) : null; });
   add('perch', 0.26 * t.energetic, 70, () => { const s = closest(w, c, w.spots.filter((x) => x.kind === 'perch' && x.pos.y < 1.25), () => rand(0, 7)); return s ? A.sitAt(w, c, s, rand(4, 10)) : null; });
+  // Each one has its own trick.
+  if (c.id === 'bella') add('gap', 0.3, 110, () => { const g = nearGap(c, 5); return g ? squeeze(w, c, g) : null; });
+  if (c.id === 'simba') add('high', 0.26, 150, () => { const s = closest(w, c, w.spots.filter((x) => x.furniture.startsWith('high.')), () => rand(0, 5)); return s ? A.sitAt(w, c, s, rand(6, 14)) : null; });
   add('box', 0.25 + (t.lazy > 1.4 ? 0.35 : 0) + (t.curious > 1.6 ? 0.12 : 0), 100, () => { const s = closest(w, c, w.spots.filter((x) => x.kind === 'hide' && (x.hideType === 'box' || t.curious > 1.6)), () => rand(0, 8)); if (!s) return null; return s.hideType === 'box' && t.lazy > 1.4 ? A.sitAt(w, c, s, rand(10, 20), 'loaf') : A.hide(w, c, s, rand(8, 16)); });
   if (c.room === 'garden' && !night) add('butterfly', 0.7 * t.energetic, 40, () => A.chaseButterfly(w, c, Math.floor(Math.random() * w.butterflies.length)));
   if (n.toilet > 15) add('rest', 0.33 + 0.15 * t.lazy, 8, () => ({ kind: 'rest', state: 'Idle', anim: pick(['sit', 'sit', 'loaf', 'idle'] as const), at: null, to: null, dur: rand(3, 8) }));

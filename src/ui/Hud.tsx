@@ -4,13 +4,15 @@ import { HUMANS } from '../config/humans';
 import { ROOM_BY_ID } from '../environment/layout';
 import { hideNear } from '../interactions/prompts';
 import { MISSION_BY_ID } from '../missions/missions';
-import { actions, isTouch } from '../game/input';
+import { useEffect } from 'react';
+import { actions, isTouch, sneaky, stick } from '../game/input';
 import { changeCat, useGame, world } from '../game/store';
 import { CAT_IDS, NEED_IDS, type CatId, type NeedId } from '../game/types';
 import { Icon } from './Icon';
 import { Portrait } from './Portrait';
 import { TutorialCard, met } from './Tutorial';
 import { HELP, thriving, worstNeed } from '../game/care';
+import { storyGoal, storyLead, storyNow, storyText } from '../missions/stories';
 import { t } from '../i18n';
 
 export const NEED_ICON: Record<NeedId, string> = { hunger: 'fish', thirst: 'drop', energy: 'zzz', hygiene: 'comb', toilet: 'litter', happiness: 'smile', affection: 'heart' };
@@ -36,6 +38,11 @@ export function ChaosMeter() {
     </div>
   );
 }
+/** The family story: whose it is, what to do now, and how far along. */
+function StoryCard() {
+  const s = storyNow(world); if (!s) return null; const touch = isTouch(), way = !!storyLead(world), going = world.guide && !world.guide.need, g = storyGoal(world);
+  return <button className={`story w-${s.story.who}`} disabled={!way} onClick={actions.story} title={way ? t('Show the way') : undefined}><b>{t(s.story.title)}<span className="story-dots" aria-label={t('Step {n} of {all}', { n: s.step + 1, all: 3 })}>{[0, 1, 2].map((i) => <i key={i} className={i < s.step ? 'did' : i === s.step ? 'now' : ''} />)}</span></b><span>{t(storyText(world))}{g && <em> {g[0]}/{g[1]}</em>}</span>{way && <small>{!touch && <kbd>V</kbd>}<Icon name="paw" size={12} />{t(going ? 'Hide the paw prints' : 'Show the way')}</small>}</button>;
+}
 /** One goal at a time. The rest unfold when asked for. */
 function Goals() {
   const open = useGame((s) => s.goals), set = useGame((s) => s.set), list = [...world.progress.daily, ...world.progress.weekly], now = list.find((m) => !m.done), touch = isTouch();
@@ -44,12 +51,19 @@ function Goals() {
 }
 function Prompt() {
   const { prompts, pick } = useGame(), touch = isTouch(), c = world.cat, a = c.action;
+  if (sneaky() && c.phase === 'do') return <Sneak />;
   if (a) {
     if (!a.hold || c.phase !== 'do') return null; const text = a.kind === 'sleep' ? 'Sleeping' : a.kind === 'hide' ? `Hidden: ${a.spot?.label.toLowerCase()}` : a.kind === 'groom' ? 'Grooming' : 'Relaxing';
     return <div className="prompt quiet"><span>{text}. Move to stop.</span></div>;
   }
   const h = hideNear(world), p = prompts[pick]; if (!p && !h) return null;
   return <div className="prompt">{p && <button className="prompt-main" onClick={actions.interact}>{!touch && <kbd>E</kbd>}<Icon name={p.icon} />{p.label}</button>}{prompts.length > 1 && <button className="prompt-alt" onClick={actions.cycle}>{!touch && <kbd>Q</kbd>}{prompts.length - 1} more</button>}{h && <button className="prompt-alt" onClick={actions.hide}>{!touch && <kbd>C</kbd>}<Icon name="box" size={15} />Hide: {h.label.toLowerCase()}</button>}</div>;
+}
+/** What a hidden cat can do while somebody searches. Works with keys, mouse and fingers. */
+function Sneak() {
+  const h = world.hs, touch = isTouch(), hold = (on: boolean) => (e: React.PointerEvent) => { e.preventDefault(); stick.hold = on; };
+  useEffect(() => () => { stick.hold = false; }, []);
+  return <div className={`prompt sneak ${h.near ? 'near' : ''}`}><button className={`prompt-main breath ${h.still ? 'on' : ''}`} style={{ '--v': h.breath } as React.CSSProperties} onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerLeave={hold(false)} onPointerCancel={hold(false)} onContextMenu={(e) => e.preventDefault()}>{!touch && <kbd>{t('Space')}</kbd>}{t('Hold your breath')}</button><button className="prompt-alt" disabled={!h.bells} onClick={actions.bell}>{!touch && <kbd>E</kbd>}<Icon name="ball" size={15} />{t('Throw a bell')} <b>{h.bells}</b></button><button className="prompt-alt" onClick={actions.hide}>{!touch && <kbd>C</kbd>}{t('Come out')}</button></div>;
 }
 function HideSeekBar() {
   const h = world.hs; if (h.phase !== 'count' && h.phase !== 'seek') return null; const max = h.phase === 'count' ? HIDE_SEEK.countSeconds : h.total;
@@ -62,7 +76,7 @@ export function Hud() {
   return (
     <div className="hud">
       <header className="hud-top"><div className="when"><b>{clock(world.minutes)}</b><span>Day {world.day}, {world.daypart.toLowerCase()}</span><span className="where">{ROOM_BY_ID[c.room].name}</span></div>{settings.fps && <div className="fps">{fps} FPS</div>}</header>
-      <aside className="hud-right">{met('chaos') && <ChaosMeter />}{met('goals') && <Goals />}</aside><TutorialCard />
+      <aside className="hud-right">{met('chaos') && <ChaosMeter />}{met('goals') && world.hs.phase !== 'seek' && world.hs.phase !== 'count' && <StoryCard />}{met('goals') && <Goals />}</aside><TutorialCard />
       <HideSeekBar />
       <footer className="hud-cat"><div className="face"><svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" className="ring-bg" /><circle cx="50" cy="50" r="46" className="ring" pathLength={100} strokeDasharray={`${k * 100} 100`} /></svg><Portrait id={c.id} coat={coatOf(c.id)} size={78} sleepy={c.state === 'Sleep'} /><span className="lvl" title={`${p.exp} of ${need} EXP`}>{p.level}</span></div>
         <div className="about"><div className="name"><b>{CATS[c.id].name}</b><span className="exp">Level {p.level}, {p.exp}/{need} EXP</span></div>{met('needs') && <Needs />}</div>{expPop && <div key={expPop.n} className="exp-pop">+{expPop.amount} EXP <span>{expPop.reason}</span></div>}</footer>

@@ -1,4 +1,5 @@
 import { FurnitureBuilder as B } from './builder';
+import { SHELF_Y } from '../config/skills';
 
 const WOOD = '#b98352', DARKWOOD = '#7b4f33', PALE = '#e2c49a', WHITE = '#f6f4ee';
 export type Opts = { color?: string; accent?: string; w?: number; d?: number; h?: number; owner?: 'fahim' | 'dhilah' | 'juwan'; label?: string };
@@ -58,6 +59,11 @@ export const FURNITURE: Record<string, Def> = {
     }
     b.prop('globe', 0.32, 0.465, 0.04).prop('figurine', -0.38, 0.875, 0.05).prop('candle', -0.3, 1.285, 0.05).prop('vase', 0.1, 1.285, 0.05).prop('photo', 0.4, 1.285, 0.04);
     b.spot({ kind: 'perch', x: 0, y: 1.9, z: 0, yaw: 0, label: 'Top of the bookshelf' });
+  },
+  /** A single shelf too high for an ordinary jump. */
+  highShelf(b, o) {
+    b.sbox(0.62, 0.035, 0.27, 0, SHELF_Y - 0.018, 0, 'wood', WOOD); for (const s of [-1, 1]) b.box(0.025, 0.16, 0.025, s * 0.24, SHELF_Y - 0.11, -0.115, 'metal', '#d8b25a').box(0.025, 0.025, 0.2, s * 0.24, SHELF_Y - 0.05, -0.03, 'metal', '#d8b25a', { rx: 0.35 });
+    b.box(0.34, 0.03, 0.22, 0.1, SHELF_Y + 0.012, 0, 'shag', '#ffb930').prop(o.label ?? 'candle', -0.22, SHELF_Y, 0.02).spot({ kind: 'perch', x: 0.08, y: SHELF_Y, z: 0, yaw: 0, label: 'High shelf' });
   },
   catSteps(b) {
     b.sbox(0.42, 0.04, 0.3, -0.3, 0.68, 0, 'wood', PALE).sbox(0.42, 0.04, 0.3, 0.28, 1.28, 0, 'wood', PALE);

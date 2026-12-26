@@ -7,6 +7,7 @@ import { assign } from '../ai/humanRunner';
 import { repair } from '../ai/humanBrain';
 import { followHuman } from '../ai/catBrain';
 import { hsActive } from '../ai/hideSeek';
+import { standing, topple } from './skills';
 import { dist2, pick, rand, type Cat, type HumanTask, type World } from './world';
 import { CAT_IDS, HUMAN_IDS, type CatId } from './types';
 
@@ -21,6 +22,7 @@ export const RANDOM_EVENTS: RandomEvent[] = [
   { id: 'tomNap', title: 'Tom has fallen asleep somewhere odd', text: 'Comfort is a state of mind.', weight: 2, can: (w) => free(w, 'tom'), run: (w) => { const c = w.cats.tom, s = pick(w.spots.filter((q) => ['perch', 'sleep'].includes(q.kind) && q.pos.y > 0.4 && q.pos.y < 1.2 && (q.comfort ?? 0) < 0.72 && !w.spotTaken(q))); A.setAction(w, c, A.sleep(w, c, s, 34, true)); } },
   { id: 'missingCat', title: 'Fahim cannot find one of the cats', text: 'Have you looked in the boxes?', weight: 2, can: (w) => npc(w).length > 0 && w.humans.fahim.state !== 'Sleep' && (w.humans.fahim.task?.pri ?? 0) < 20, run: (w) => searchFor(w, pick(npc(w))) },
   { id: 'damageFound', title: 'Dhilah found the scratches', text: 'There will be questions.', weight: 3, can: (w) => w.humans.dhilah.state !== 'Sleep' && Object.values(w.damage).some((d) => d >= 28) && (w.humans.dhilah.task?.pri ?? 0) < 18, run: (w) => { const r = repair(w, w.humans.dhilah); if (r) assign(w, w.humans.dhilah, { ...r, start: () => { w.line(w.humans.dhilah, 'damage', 'cross'); w.humans.dhilah.anim = 'react'; } }, true); } },
+  { id: 'tomLean', title: 'Tom leaned on something heavy', text: 'It lost.', weight: 2, can: (w) => free(w, 'tom') && w.cats.tom.state !== 'Sleep' && standing(w).length > 0, run: (w) => { const c = w.cats.tom, p = standing(w).sort((a, b) => dist2(a.pos, c.pos) - dist2(b.pos, c.pos))[0]; A.setAction(w, c, topple(w, c, p)); } },
   { id: 'juwanMess', title: 'Juwan can sense a mess', text: 'It is a gift. It is a curse.', weight: 2, can: (w) => w.messes.some((m) => !m.known) && w.humans.juwan.state !== 'Sleep', run: (w) => { for (const m of w.messes) m.known = true; } },
   { id: 'catChase', title: 'High-speed chase indoors', text: 'Please keep all vases inside the vehicle.', weight: 3, can: (w) => npc(w).length >= 2 && !w.isNight, run: (w) => { const [a, b] = npc(w).sort((x, y) => CATS[y.id].traits.energetic - CATS[x.id].traits.energetic); lap(w, b, 1); A.setAction(w, a, A.chase(w, a, b)); w.emote(a, 'bang'); w.emote(b, 'bang'); } },
   { id: 'toyFight', title: 'Two cats, one toy', text: 'Sharing is not in the vocabulary.', weight: 2, can: (w) => npc(w).length >= 2 && [...w.props.values()].some((p) => PROPS[p.type].toy && p.pos.y < 0.2), run: (w) => { const [a, b] = npc(w), t = [...w.props.values()].filter((p) => PROPS[p.type].toy && p.pos.y < 0.2 && p.status !== 'gone').sort((x, y) => dist2(x.pos, a.pos) - dist2(y.pos, a.pos))[0]; A.setAction(w, a, A.playToy(w, a, t)); A.setAction(w, b, A.playToy(w, b, t)); } },

@@ -11,16 +11,18 @@ import { thinkHuman, wireSenses } from '../ai/humanBrain';
 import { stepHideSeek } from '../ai/hideSeek';
 import { wireProgress } from '../progression/wire';
 import { refreshMissions } from '../missions/missions';
+import { stepStory, wireStories } from '../missions/stories';
 import { accident, setAction } from '../interactions/catActions';
 import { stepEvents } from './randomEvents';
 import { stepGuide } from './guide';
 import { stepCare } from './care';
+import { heavyFell, stepSkills } from './skills';
 import { stepPlayer } from './player';
 import { clamp, dist2, rand, World, type Cat, type PropState } from './world';
 import { CAT_IDS, HUMAN_IDS, NEED_IDS, type CatId, type V3 } from './types';
 
 export function createWorld(): World {
-  const w = new World(); wireSenses(w); wireProgress(w); return w;
+  const w = new World(); wireSenses(w); wireProgress(w); wireStories(w); return w;
 }
 
 /** One tick of the whole household. Rendering and physics read the result. */
@@ -44,7 +46,7 @@ export function step(w: World, dt: number): void {
   separateCats(w); for (const id of CAT_IDS) stepBack(w, w.cats[id], dt);
   for (const id of CAT_IDS) { const c = w.cats[id], t = c.arcs.length ? 0 : tailBlocked(w.col, c.pos, poseOf(c)); c.tuck += (t - c.tuck) * Math.min(1, dt * 9); }
   props(w); messes(w, dt); chaos(w, dt); flutter(w, dt); laser(w);
-  w.tutorial?.tick(dt); stepCare(w, dt); stepGuide(w); stepHideSeek(w, dt); stepEvents(w);
+  w.tutorial?.tick(dt); stepCare(w, dt); stepSkills(w); stepGuide(w); stepHideSeek(w, dt); stepEvents(w); stepStory(w, dt);
   if (w.controlled) for (const k of COLLECTIBLES) if (Math.abs(k.x - w.cat.pos.x) < 0.45 && Math.abs(k.z - w.cat.pos.z) < 0.45 && Math.abs(k.y - w.cat.pos.y) < 0.4 && !(w.progress.sets.collectibles ?? []).includes(k.id)) w.bus.emit('collectible', { id: k.id, cat: w.player });
 }
 function needs(w: World, c: Cat, dt: number): void {
@@ -97,6 +99,7 @@ export function propMoved(w: World, p: PropState, pos: V3, speed: number): void 
   p.pos.x = pos.x; p.pos.y = pos.y; p.pos.z = pos.z; p.speed = speed;
   if (pos.y < -3) { p.status = 'gone'; p.respawnAt = w.clock + 5; return; }
   if (p.status === 'home' && Math.hypot(pos.x - p.home.x, pos.z - p.home.z, pos.y - p.home.y) > 0.16) p.status = 'displaced';
+  if (p.status === 'displaced' && PROPS[p.type].heavy && w.clock - p.touched < 8) heavyFell(w, p);
   if (!p.counted && p.home.y > 0.3 && pos.y < p.home.y - PHYSICS.knockDrop && w.clock - p.touched < 6) {
     p.counted = true; w.bus.emit('knocked', { cat: p.lastCat, player: p.lastPlayer, prop: p.id, type: p.type, pos: { ...p.pos } });
   }

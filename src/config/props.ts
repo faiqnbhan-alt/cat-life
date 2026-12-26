@@ -16,7 +16,9 @@ export interface PropDef {
   bounce?: number;
   friction?: number;
   /** A tipped bin spills rubbish. */
-  spills?: 'rubbish' | 'spill';
+  spills?: 'rubbish' | 'spill' | 'laundry' | 'soil';
+  /** Only Tom can push it over. */
+  heavy?: boolean;
   shard?: string;
   draw: (b: FurnitureBuilder) => unknown;
 }
@@ -63,6 +65,10 @@ export const PROPS: Record<string, PropDef> = {
   pinecone: { name: 'pine cone', shape: 'ball', size: [0.04, 0, 0], mass: 0.05, sound: 'wood', breakAt: null, durability: 9, toy: true, bounce: 0.3, draw: (b) => { for (let i = 0; i < 5; i++) b.ball(0.038 - Math.abs(i - 1.5) * 0.007, 0.012, 0.038 - Math.abs(i - 1.5) * 0.007, 0, -0.03 + i * 0.015, 0, 'wood', i % 2 ? '#7b4f33' : '#94633f', { seg: 8 }); } },
   cushion: { name: 'cushion', shape: 'box', size: [0.2, 0.07, 0.2], mass: 0.5, sound: 'soft', breakAt: null, durability: 9, draw: (b) => b.box(0.4, 0.14, 0.4, 0, 0, 0, 'fabric', '#e8436a', { round: 0.065 }).ball(0.02, 0.01, 0.02, 0, 0.07, 0, 'fabric', '#ffb930') },
   wateringCan: { name: 'watering can', shape: 'cyl', size: [0.09, 0.09, 0], mass: 0.6, sound: 'metal', breakAt: null, durability: 9, spills: 'spill', draw: (b) => b.cyl(0.085, 0.09, 0.17, 0, 0, 0, 'metal', '#ffb930').cyl(0.012, 0.018, 0.2, 0.13, 0.03, 0, 'metal', '#ffb930', { rz: -0.8 }).torus(0.07, 0.008, -0.08, 0.03, 0, 'metal', '#ffb930') },
+  // Tom's department
+  hamper: { name: 'laundry basket', shape: 'cyl', size: [0.18, 0.24, 0], mass: 4, sound: 'wood', breakAt: null, durability: 9, spills: 'laundry', heavy: true, draw: (b) => { b.cyl(0.185, 0.15, 0.44, 0, -0.02, 0, 'rattan', '#c99a63', { seg: 24 }).torus(0.184, 0.014, 0, 0.2, 0, 'rattan', '#b5803f', { rx: Math.PI / 2 }); for (const [x, z, c] of [[0.05, 0.04, '#e8436a'], [-0.07, 0.03, '#5b86b8'], [0.02, -0.08, '#fbfaf5'], [0.08, -0.05, '#ffb930']] as const) b.ball(0.085, 0.05, 0.075, x, 0.205, z, 'fabric', c, { ry: x * 20 }); } },
+  waterJug: { name: 'water jug', shape: 'cyl', size: [0.135, 0.24, 0], mass: 6, sound: 'plastic', breakAt: null, durability: 9, spills: 'spill', heavy: true, draw: (b) => b.cyl(0.135, 0.135, 0.34, 0, -0.07, 0, 'glass', '#5fb4e0', { seg: 24 }).cyl(0.128, 0.128, 0.27, 0, -0.095, 0, 'water', '#8fd0e6', { seg: 24 }).cyl(0.045, 0.13, 0.07, 0, 0.135, 0, 'glass', '#5fb4e0', { seg: 24 }).cyl(0.042, 0.042, 0.06, 0, 0.2, 0, 'plastic', '#2f55b0').torus(0.137, 0.007, 0, 0.03, 0, 'plastic', '#3f8fc0', { rx: Math.PI / 2 }).torus(0.137, 0.007, 0, -0.12, 0, 'plastic', '#3f8fc0', { rx: Math.PI / 2 }) },
+  palmPot: { name: 'potted palm', shape: 'cyl', size: [0.15, 0.22, 0], mass: 5, sound: 'ceramic', breakAt: null, durability: 9, spills: 'soil', heavy: true, draw: (b) => { b.cyl(0.165, 0.115, 0.3, 0, -0.07, 0, 'ceramic', '#e0a33a', { seg: 24 }).torus(0.162, 0.014, 0, 0.075, 0, 'ceramic', '#c98a2a', { rx: Math.PI / 2 }).cyl(0.145, 0.145, 0.02, 0, 0.07, 0, 'paper', '#5a3b28').cyl(0.018, 0.028, 0.34, 0, 0.23, 0, 'wood', '#94633f', { seg: 8 }); for (let i = 0; i < 9; i++) { const a = i * 2.4, up = 0.42 + (i % 3) * 0.07; for (const k of [0, 1]) b.ball(0.028, 0.008, 0.13, Math.sin(a) * (0.1 + k * 0.15), up - k * k * 0.07, Math.cos(a) * (0.1 + k * 0.15), 'leaf', (i + k) % 2 ? '#4f9a58' : '#6fb35c', { ry: a, rx: k ? 0.55 : -0.15, seg: 8 }); } } },
   // Toys unlocked by levelling up
   featherBall: { name: 'feather ball', shape: 'ball', size: [0.045, 0, 0], mass: 0.05, sound: 'soft', breakAt: null, durability: 9, toy: true, bounce: 0.6, draw: (b) => { b.ball(0.04, 0.04, 0.04, 0, 0, 0, 'fabric', '#ffb930'); for (let i = 0; i < 7; i++) { const a = i * 0.9; b.ball(0.01, 0.045, 0.003, Math.sin(a) * 0.02, 0.06, Math.cos(a) * 0.02, 'fabric', ['#e8436a', '#4f9bc4', '#8cc067'][i % 3], { ry: a, rx: 0.4, seg: 6 }); } } },
   bouncyStar: { name: 'bouncy star', shape: 'ball', size: [0.05, 0, 0], mass: 0.06, sound: 'plastic', breakAt: null, durability: 9, toy: true, bounce: 0.95, draw: (b) => { b.ball(0.034, 0.034, 0.034, 0, 0, 0, 'glow', '#fff0a0'); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; b.cyl(0, 0.016, 0.03, Math.cos(a) * 0.04, Math.sin(a) * 0.04, 0, 'plastic', '#ffcf3a', { rz: a - Math.PI / 2, seg: 8 }); } } },

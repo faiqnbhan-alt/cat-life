@@ -8,6 +8,10 @@ import { interactions, type Interaction } from '../interactions/prompts';
 import { newProgress } from '../progression/progress';
 import { loadFrom, restore, saveTo, type SlotId } from '../save/save';
 import { stopHideSeek } from '../ai/hideSeek';
+import { STORY_BY_ID, memoryOf } from '../missions/stories';
+import { CATS } from '../config/cats';
+import { SKILLS } from '../config/skills';
+import { collect } from '../progression/progress';
 import { createWorld, switchCat } from './sim';
 import { FINISHED, STEPS, Tutorial } from './tutorial';
 import type { CatId, GameScreen } from './types';
@@ -47,6 +51,8 @@ b.on('missionDone', (e) => { if (playing()) toast({ kind: 'mission', title: 'Mis
 b.on('funnyEvent', (e) => { if (playing()) toast({ kind: 'event', title: e.title, text: e.text, icon: 'paw' }, 5.5); });
 b.on('notice', (e) => { if (playing()) toast({ kind: 'notice', title: e.text, icon: e.icon ?? 'paw' }, 3.5); });
 b.on('messCleaned', (e) => { if (playing() && e.by === 'juwan' && e.madeByPlayer && [...world.progress.daily, ...world.progress.weekly].some((m) => m.id === 'dJuwan')) toast({ kind: 'notice', title: 'Juwan cleaned one of your messes', icon: 'mop' }, 3); });
+b.on('storyStart', (e) => { const s = STORY_BY_ID[e.id]; if (playing()) toast({ kind: 'event', title: s.title, text: 'A new family story', icon: 'heart' }, 5); });
+b.on('storyDone', (e) => { const s = STORY_BY_ID[e.id]; if (playing()) toast({ kind: 'mission', title: `${s.title}: finished`, text: memoryOf(s, CATS[world.player].name), icon: 'heart' }, 7); });
 b.on('hideWon', () => useGame.setState({ hsResult: 'won' })); b.on('hideLost', () => useGame.setState({ hsResult: 'lost' }));
 
 /** Physics needs to know when objects were added. The first number changes on a full reload. */
@@ -60,7 +66,9 @@ export async function loadGame(slot: SlotId): Promise<boolean> { useGame.setStat
 function begin(): void { world.controlled = true; bumpProps(true); useGame.setState((s) => ({ started: true, screen: 'playing', toasts: [], hsResult: null, prompts: [], version: s.version + 1 })); }
 export async function saveNow(slot: SlotId): Promise<void> { if (!world.controlled) return; try { await saveTo(slot, world); useGame.setState({ lastSave: Date.now() }); } catch (e) { console.warn('Save failed', e); toast({ kind: 'notice', title: 'Could not save. Storage may be full or blocked.', icon: 'paw' }); } }
 export async function quitToMenu(): Promise<void> { stopHideSeek(world); await saveNow('auto'); world.controlled = false; world.input.x = world.input.z = 0; useGame.setState({ started: false, screen: 'menu', toasts: [], hsResult: null }); }
-export function changeCat(to?: CatId): void { const order: CatId[] = ['bella', 'tom', 'simba']; if (world.hs.phase === 'count' || world.hs.phase === 'seek') { toast({ kind: 'notice', title: 'Finish hide and seek before switching', icon: 'eye' }, 2.5); return; } switchCat(world, to ?? order[(order.indexOf(world.player) + 1) % 3]); audio.play('ui'); useGame.setState((s) => ({ version: s.version + 1, prompts: [], pick: 0 })); }
+/** The first time you play as each cat, a word about what it can do. */
+function introduce(): void { const c = world.player; if (collect(world.progress, 'met', c)) toast({ kind: 'notice', title: `${CATS[c].name}: ${SKILLS[c].name.toLowerCase()}`, text: SKILLS[c].text, icon: SKILLS[c].icon }, 5); }
+export function changeCat(to?: CatId): void { const order: CatId[] = ['bella', 'tom', 'simba']; if (world.hs.phase === 'count' || world.hs.phase === 'seek') { toast({ kind: 'notice', title: 'Finish hide and seek before switching', icon: 'eye' }, 2.5); return; } switchCat(world, to ?? order[(order.indexOf(world.player) + 1) % 3]); audio.play('ui'); introduce(); useGame.setState((s) => ({ version: s.version + 1, prompts: [], pick: 0 })); }
 
 let acc = 0, auto = 0;
 /** Copies what the HUD needs out of the simulation a few times a second. */

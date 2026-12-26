@@ -27,7 +27,7 @@ export const RECOVERY = {
 
 export const EXP = {
   eat: 5, drink: 3, sleep: 5, scratch: 10, knock: 8, room: 8, play: 5, hide: 15, hideWin: 30, human: 5,
-  clean: 10, special: 50, groom: 2, social: 4, collectible: 25, break: 4,
+  clean: 10, special: 50, skill: 15, closeCall: 5, storyStep: 8, story: 40, groom: 2, social: 4, collectible: 25, break: 4,
 };
 /** Repeating the same activity inside `window` seconds pays less each time. */
 export const EXP_FATIGUE = { window: 150, factors: [1, 0.75, 0.5, 0.25, 0.1], cooldown: 1.2 };
@@ -50,7 +50,7 @@ export const MOVE = {
   humanWalk: 1.15, humanHurry: 2.0, humanRadius: 0.24,
 };
 
-export const JUWAN = { cleanSeconds: { poop: 5, puddle: 5, shards: 6, fluff: 4, spill: 4, rubbish: 7, paws: 3 }, interruptSeconds: 3.5, detectRange: 7 };
+export const JUWAN = { cleanSeconds: { poop: 5, puddle: 5, shards: 6, fluff: 4, spill: 4, rubbish: 7, paws: 3, laundry: 6, soil: 7 }, interruptSeconds: 3.5, detectRange: 7 };
 
 export const HIDE_SEEK = { countSeconds: 14, seekSeconds: 80, checkSeconds: 2.4, sightRange: 5.5, fov: 1.15, minSpots: 5 };
 

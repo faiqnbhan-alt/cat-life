@@ -36,6 +36,8 @@ export const ITEMS: Item[] = [
   { id: 'monocle', name: 'Monocle', kind: 'wear', slot: 'face', from: 'Rare Sightings', note: 'For distinguished observers' },
   { id: 'starShades', name: 'Star shades', kind: 'wear', slot: 'face', from: 'Best of Friends', note: 'Squad approved' },
   { id: 'sprout', name: 'Sprout', kind: 'wear', slot: 'head', from: 'Garden Ranger', note: 'It just grew there' },
+  { id: 'teamScarf', name: 'Team scarf', kind: 'wear', slot: 'neck', from: 'Three of a Kind', note: 'One stripe for each cat' },
+  { id: 'locket', name: 'Family locket', kind: 'wear', slot: 'neck', from: 'Part of the Family', note: 'Everybody fits inside' },
 ];
 export const ITEM_BY_ID = Object.fromEntries(ITEMS.map((i) => [i.id, i])) as Record<string, Item>;
 export const owned = (p: Progress, id: string): boolean => p.unlocked.includes(id);

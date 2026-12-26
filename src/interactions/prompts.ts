@@ -2,12 +2,14 @@ import { CATS } from '../config/cats';
 import { HEAD, partAt, poseOf } from '../physics/body';
 import { HUMANS } from '../config/humans';
 import { PROPS } from '../config/props';
+import { GAPS } from '../config/skills';
+import { cannot, squeeze, topple } from '../game/skills';
 import * as A from './catActions';
 import { angleTo, dist2, type CatAction, type World } from '../game/world';
 import { CAT_IDS, HUMAN_IDS, type MessType, type Spot } from '../game/types';
 
 export interface Interaction { id: string; label: string; icon: string; make: () => CatAction }
-const MESS: Record<MessType, string> = { poop: 'Bury the evidence', puddle: 'Paw at the puddle', shards: 'Sweep up the bits', fluff: 'Gather the fluff', spill: 'Lap up the spill', rubbish: 'Tidy the rubbish', paws: 'Wipe the paw prints' };
+const MESS: Record<MessType, string> = { poop: 'Bury the evidence', puddle: 'Paw at the puddle', shards: 'Sweep up the bits', fluff: 'Gather the fluff', spill: 'Lap up the spill', rubbish: 'Tidy the rubbish', laundry: 'Paw the laundry together', soil: 'Scoop up the soil', paws: 'Wipe the paw prints' };
 
 /** Everything within reach of the player's cat, best first. */
 export function interactions(w: World): Interaction[] {
@@ -36,8 +38,11 @@ export function interactions(w: World): Interaction[] {
   for (const m of w.messes) add(m.x, m.z, m.y, 0.65, 0.2, { id: `mess${m.id}`, label: MESS[m.type], icon: 'sparkle', make: () => A.buryMess(w, c, m) });
   for (const p of w.props.values()) {
     if (p.status !== 'home' && p.status !== 'displaced') continue; if (Math.abs(p.pos.x - c.pos.x) > 0.8 || Math.abs(p.pos.z - c.pos.z) > 0.8 || Math.abs(p.pos.y - c.pos.y) > 0.7) continue;
-    const d = PROPS[p.type]; add(p.pos.x, p.pos.z, p.pos.y, 0.72, d.toy ? 0.22 : 0.24, d.toy ? { id: p.id, label: `Play with the ${d.name}`, icon: 'ball', make: () => A.playToy(w, c, p) } : { id: p.id, label: `Knock the ${d.name}`, icon: 'paw', make: () => A.knock(w, c, p) });
+    const d = PROPS[p.type];
+    if (d.heavy) { if (p.status === 'home') add(p.pos.x, p.pos.z, 0, 0.8, 0.26, c.id === 'tom' ? { id: p.id, label: `Push over the ${d.name}`, icon: 'bang', make: () => topple(w, c, p) } : { id: p.id, label: `Too heavy: the ${d.name}`, icon: 'lock', make: () => cannot(w, c, 'tom', p.pos) }); continue; }
+    add(p.pos.x, p.pos.z, p.pos.y, 0.72, d.toy ? 0.22 : 0.24, d.toy ? { id: p.id, label: `Play with the ${d.name}`, icon: 'ball', make: () => A.playToy(w, c, p) } : { id: p.id, label: `Knock the ${d.name}`, icon: 'paw', make: () => A.knock(w, c, p) });
   }
+  for (const g of GAPS) { const s = g.sides.find((q) => dist2(q, c.pos) < 0.55); if (s) add(g.at.x, g.at.z, 0, 0.95, 0.42, c.id === 'bella' ? { id: g.id, label: 'Squeeze through the gap', icon: 'paw', make: () => squeeze(w, c, g) } : { id: g.id, label: `Too narrow for ${CATS[c.id].name}`, icon: 'lock', make: () => cannot(w, c, 'bella', g.at) }); }
   for (const id of HUMAN_IDS) {
     const h = w.humans[id], name = HUMANS[id].name; if (Math.abs(h.pos.y - c.pos.y) > 0.9) continue;
     if (id === 'juwan' && h.carry === 'mop') add(h.pos.x, h.pos.z, c.pos.y, 1.1, 0.45, { id: 'mop', label: 'Attack the mop', icon: 'claw', make: () => A.stealMop(w, c) });

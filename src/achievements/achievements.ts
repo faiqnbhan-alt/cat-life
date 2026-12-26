@@ -1,7 +1,10 @@
 import { count, size, type Progress } from '../progression/progress';
 import { ROOMS, COLLECTIBLES } from '../environment/layout';
 import { TOY_TYPES } from '../config/props';
+import { ALL_SKILLS } from '../config/skills';
 
+/** Family stories in missions/stories.ts. Checked by a test. */
+export const STORY_COUNT = 7;
 export interface Achievement { id: string; title: string; text: string; goal: number; value: (p: Progress) => number; exp: number; reward: string }
 /** Toys that exist from the start. Unlockable toys are a bonus, never a requirement. */
 export const BASE_TOYS = TOY_TYPES.filter((t) => !['featherBall', 'bouncyStar', 'goldFish'].includes(t));
@@ -27,4 +30,6 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'friends', title: 'Best of Friends', text: 'Play with or groom other cats 15 times', goal: 15, value: (p) => count(p, 'catSocial'), exp: 60, reward: 'starShades' },
   { id: 'rare', title: 'Rare Sightings', text: 'See 3 different rare animations', goal: 3, value: (p) => size(p, 'rare'), exp: 50, reward: 'monocle' },
   { id: 'garden', title: 'Garden Ranger', text: 'Chase 5 butterflies', goal: 5, value: (p) => count(p, 'butterflies'), exp: 50, reward: 'sprout' },
+  { id: 'skills', title: 'Three of a Kind', text: 'Use Bella, Tom and Simba’s special skills everywhere', goal: ALL_SKILLS.length, value: (p) => size(p, 'skills'), exp: 100, reward: 'teamScarf' },
+  { id: 'family', title: 'Part of the Family', text: 'Finish every family story', goal: STORY_COUNT, value: (p) => size(p, 'stories'), exp: 120, reward: 'locket' },
 ];
