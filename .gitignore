@@ -8,3 +8,4 @@ references/
 test-output/
 *.log
 test-output*
+.vitest/
