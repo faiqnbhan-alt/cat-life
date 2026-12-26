@@ -29,5 +29,5 @@ export default defineConfig({
     // Libraries change rarely, so they get files of their own that stay in the browser's cache.
     rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/](three|postprocessing|n8ao|@react-three[\\/](?!rapier)|three-)/, priority: 4 }, { name: 'physics', test: /node_modules[\\/](@dimforge|@react-three[\\/]rapier)/, priority: 3 }, { name: 'react', test: /node_modules/, priority: 1 }] } } },
   },
-  test: { include: ['tests/unit/**/*.test.ts'], environment: 'node', testTimeout: 60000 },
+  test: { include: ['tests/unit/**/*.test.ts'], setupFiles: ['tests/unit/seed.ts'], environment: 'node', testTimeout: 60000 },
 });

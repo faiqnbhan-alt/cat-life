@@ -5,15 +5,27 @@ import { FLOORS, detailMaps, floorTexture, keepSharp, wallTexture } from './text
  *  One lookup holds everything: red and green tilt the surface, blue is how rough it is (a
  *  quarter means "as the material says") and alpha is how light it is. */
 export type ReliefId = 'fabric' | 'shag' | 'wood' | 'paper' | 'rattan' | 'plaster' | 'linen' | `floor-${string}`;
-const made = new Map<ReliefId, THREE.DataTexture>(), N = 512;
+/** The size is a power of two, so M wraps a position round the edges without a division. */
+const made = new Map<ReliefId, THREE.DataTexture>(), N = 512, M = N - 1;
 type Field = Float32Array;
-const at = (h: Field, x: number, y: number): number => h[((y + N) % N) * N + ((x + N) % N)];
+const at = (h: Field, x: number, y: number): number => h[(y & M) * N + (x & M)];
 /** Lightness of a painted texture, read back and brought to one size. */
+let sheet: CanvasRenderingContext2D | null = null;
 function lightness(t: THREE.CanvasTexture): Field {
-  const c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D; g.imageSmoothingQuality = 'high'; g.drawImage(t.image as HTMLCanvasElement, 0, 0, N, N);
+  if (!sheet) { const c = document.createElement('canvas'); c.width = c.height = N; sheet = c.getContext('2d', { willReadFrequently: true }) as CanvasRenderingContext2D; sheet.imageSmoothingQuality = 'high'; }
+  const g = sheet; g.clearRect(0, 0, N, N); g.drawImage(t.image as HTMLCanvasElement, 0, 0, N, N);
   const d = g.getImageData(0, 0, N, N).data, h = new Float32Array(N * N); for (let i = 0; i < h.length; i++) h[i] = (d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11) / 255; return h;
 }
-function blur(h: Field, r: number): Field { let a = h; for (const [dx, dy] of [[1, 0], [0, 1]]) { const b = new Float32Array(N * N); for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { let s = 0; for (let k = -r; k <= r; k++) s += at(a, x + dx * k, y + dy * k); b[y * N + x] = s / (2 * r + 1); } a = b; } return a; }
+/** Runs along each row and column once, adding what comes into view and dropping what leaves. */
+export function blur(h: Field, r: number): Field {
+  let a = h; const w = 2 * r + 1;
+  for (const along of [true, false]) {
+    const b = new Float32Array(N * N), step = along ? 1 : N, next = along ? N : 1;
+    for (let l = 0; l < N; l++) { const o = l * next; let s = 0; for (let k = -r; k <= r; k++) s += a[o + (k & M) * step]; for (let i = 0; i < N; i++) { b[o + i * step] = s / w; s += a[o + ((i + r + 1) & M) * step] - a[o + ((i - r) & M) * step]; } }
+    a = b;
+  }
+  return a;
+}
 /** Smooth random hills that repeat at the edges. */
 function hills(cells: number, seed: number): Field {
   const v = Array.from({ length: cells * cells }, (_, i) => { const q = Math.sin(i * 127.1 + seed * 311.7) * 43758.5453; return q - Math.floor(q); }), h = new Float32Array(N * N), s = (t: number): number => t * t * (3 - 2 * t);
@@ -26,10 +38,16 @@ function tiles(n: number, gap: number, edge: number): { h: Field; joint: Field }
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const u = x % q, w = y % q, d = Math.min(u, q - u, w, q - w), i = Math.floor(x / q), j = Math.floor(y / q), k = Math.min(1, Math.max(0, (d - gap) / edge)); joint[y * N + x] = 1 - Math.min(1, Math.max(0, (d - gap) / 1.5 + 0.5)); h[y * N + x] = k * (2 - k) + ((u / q - 0.5) * Math.sin(i * 3.1 + j * 5.7) + (w / q - 0.5) * Math.cos(i * 4.3 + j * 2.9)) * 0.35; }
   return { h, joint };
 }
-function pack(h: Field, depth: number, rough: (i: number) => number, light?: Field): THREE.DataTexture {
-  const d = new Uint8Array(N * N * 4), byte = (v: number): number => Math.max(0, Math.min(255, Math.round(v * 255)));
+export function pack(h: Field, depth: number, rough: (i: number) => number, light?: Field): THREE.DataTexture {
+  const d = new Uint8Array(N * N * 4), byte = (v: number): number => (v <= 0 ? 0 : v >= 1 ? 255 : (v * 255 + 0.5) | 0);
   // Canvas rows run down, texture rows run up.
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) { const i = y * N + x, k = ((N - 1 - y) * N + x) * 4, nx = (at(h, x - 1, y) - at(h, x + 1, y)) * depth, ny = (at(h, x, y + 1) - at(h, x, y - 1)) * depth, l = Math.hypot(nx, ny, 1); d[k] = byte((nx / l) * 0.5 + 0.5); d[k + 1] = byte((ny / l) * 0.5 + 0.5); d[k + 2] = byte(rough(i) / 4); d[k + 3] = byte(light ? Math.pow(light[i], 2.2) : 1); }
+  for (let y = 0; y < N; y++) {
+    const row = y * N, up = ((y - 1) & M) * N, down = ((y + 1) & M) * N, out = (N - 1 - y) * N;
+    for (let x = 0; x < N; x++) {
+      const i = row + x, k = (out + x) * 4, nx = (h[row + ((x - 1) & M)] - h[row + ((x + 1) & M)]) * depth, ny = (h[down + x] - h[up + x]) * depth, l = 0.5 / Math.sqrt(nx * nx + ny * ny + 1);
+      d[k] = byte(nx * l + 0.5); d[k + 1] = byte(ny * l + 0.5); d[k + 2] = byte(rough(i) / 4); d[k + 3] = light ? byte(Math.pow(light[i], 2.2)) : 255;
+    }
+  }
   const t = new THREE.DataTexture(d, N, N, THREE.RGBAFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
 }
 const make = (id: ReliefId): THREE.DataTexture => {

@@ -66,6 +66,7 @@ export function HumanView({ world, id, look, shadows }: { world: World; id: Huma
     return { m, f, body, shirt, scarf, held, quilt, anim: new HumanAnimator(m, cfg.id.length * 1.7, scale) };
   }, [cfg, look, scale]);
   const carried = useRef<{ type: string | null; g: THREE.Group | null }>({ type: null, g: null });
+  useMemo(() => { for (const m of [model.body, model.shirt, model.scarf]) if (m) m.userData.fades = true; }, [model]);
   useEffect(() => () => { model.body.geometry.dispose(); model.shirt.geometry.dispose(); model.scarf?.geometry.dispose(); }, [model]);
   const fade = useRef(1);
   useFrame(({ camera }, dtRaw) => {

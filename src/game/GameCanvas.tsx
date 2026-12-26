@@ -45,12 +45,18 @@ function Loop() {
 }
 /** The screen effects have shaders of their own, tucked away inside each pass. */
 function passScene(c: Composer | null): THREE.Scene { const s = new THREE.Scene(), g = new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 3, -1, 0, -1, 3, 0], 3)), seen = new Set<unknown>(); for (const p of c?.passes ?? []) for (const v of Object.values(p) as ({ material?: unknown } | null)[]) for (const m of [v, v?.material]) if (m instanceof THREE.Material && !seen.has(m)) { seen.add(m); s.add(new THREE.Mesh(g, m)); } return s; }
+/** People turn see-through when they come close to the camera, which is a shader of its own.
+ *  Preparing it here keeps the first meeting from freezing the picture. */
+function compileFading(gl: THREE.WebGLRenderer, scene: THREE.Scene, camera: THREE.Camera): void {
+  const list: THREE.Mesh[] = []; scene.traverse((o) => { if (o instanceof THREE.Mesh && o.userData.fades) list.push(o); });
+  for (const see of [true, false]) for (const o of list) { const m = o.material as THREE.Material; m.transparent = see; m.needsUpdate = true; if (see) gl.compile(o, camera, scene); }
+}
 /** Holds the loading screen until shaders are compiled and a few frames are drawn. */
 function Ready({ go, fx, composer }: { go: () => void; fx: boolean; composer: { current: Composer | null } }) {
   const n = useRef(0), { gl, scene, camera } = useThree();
   useEffect(() => { let on = true; const start = (): void => { progress(0.95); if (on) go(); }; scene.updateMatrixWorld(true); performance.mark('built'); progress(0.8);
     // Shaders depend on where the picture goes. With effects on, that is a buffer, not the screen.
-    const to = fx ? new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }) : null, tone = gl.toneMapping; if (fx) gl.toneMapping = THREE.NoToneMapping; gl.setRenderTarget(to); const done = Promise.all([gl.compileAsync(scene, camera), fx && gl.compileAsync(passScene(composer.current), camera)]); gl.setRenderTarget(null); gl.toneMapping = tone;
+    const to = fx ? new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType }) : null, tone = gl.toneMapping; if (fx) gl.toneMapping = THREE.NoToneMapping; gl.setRenderTarget(to); compileFading(gl, scene, camera); const done = Promise.all([gl.compileAsync(scene, camera), fx && gl.compileAsync(passScene(composer.current), camera)]); gl.setRenderTarget(null); gl.toneMapping = tone;
     done.then(start, start).finally(() => { performance.mark(`compiled ${gl.info.programs?.length}`); to?.dispose(); }); return () => { on = false; }; }, [gl, scene, camera, go, fx, composer]);
   useFrame(() => { if (++n.current === 8 && !useGame.getState().ready) { performance.mark(`ready ${gl.info.programs?.length}`); opened(); useGame.setState({ ready: true, screen: 'menu' }); } }); return null;
 }

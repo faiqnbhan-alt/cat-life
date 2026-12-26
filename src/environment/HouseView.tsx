@@ -99,6 +99,7 @@ function Television({ world, bright }: { world: World; bright: boolean }) {
 export function HouseView({ world, reflections, lamps, detail, garden }: { world: World; reflections: boolean; lamps: boolean; detail: boolean; garden: number }) {
   const walls = useMemo(wallGeometry, []), trim = useMemo(() => mergeByMaterial([{ parts: trims().parts }, { parts: gaps().parts }]), []), glass = useMemo(glassPanes, []);
   const furniture = useMemo(() => mergeByMaterial(garden ? without(world.house.parts, ['foliage', 'bloom', 'pond']) : world.house.parts), [world, garden]);
+  useEffect(() => () => furniture.forEach((g) => g.dispose()), [furniture]);
   const floors = useMemo(() => ROOMS.filter((r) => r.floor !== 'grass').map((r) => { const f = FLOORS[r.floor], g = new THREE.PlaneGeometry(r.x1 - r.x0, r.z1 - r.z0); g.rotateX(-Math.PI / 2); g.translate((r.x0 + r.x1) / 2, r.id === 'balcony' ? 0.001 : 0, (r.z0 + r.z1) / 2); const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / f.size, p.getZ(i) / f.size); return { r, g, rough: f.rough }; }), []);
   const lampRefs = useRef<THREE.PointLight[]>([]);
   useEffect(() => { for (const m of Object.values(materials())) m.envMapIntensity = reflections ? 1 : 0.45; }, [reflections]);

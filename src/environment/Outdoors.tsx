@@ -76,6 +76,7 @@ export function Outdoors({ world, grass, level }: { world: World; grass: number;
     // Broad patches of younger and drier grass, matching the blades that grow there.
     const c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), q = level ? 0.5 + 0.28 * Math.sin(x * 1.25 + Math.sin(z * 1.9) * 1.3) + 0.22 * Math.sin(z * 1.7 - x * 0.6 + 2) : 0; c.set(level ? [0.86 + q * 0.3, 0.88 + q * 0.12, 0.82 + q * 0.06] : [1, 1, 1], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g;
   }, [level]);
+  useEffect(() => () => { lawn.dispose(); parts.forEach((g) => g.dispose()); }, [lawn, parts]);
   return (<group><mesh geometry={lawn} receiveShadow><meshStandardMaterial map={floorTexture('grass')} color={level ? '#7dc06a' : '#8cc067'} vertexColors roughness={1} /></mesh>{[...parts].map(([m, g]) => <mesh key={m} geometry={g} material={materials()[m]} castShadow receiveShadow />)}{level > 0 && <><Garden world={world} level={level} grass={grass} /><Pond world={world} mirror={level > 2} /><Horizon world={world} level={level} /></>}<Butterflies world={world} /></group>);
 }
 function Butterflies({ world }: { world: World }) {
