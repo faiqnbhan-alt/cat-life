@@ -5,7 +5,7 @@ import { CATS, COATS, type CoatId } from '../config/cats';
 import type { CatId } from '../game/types';
 import type { World } from '../game/world';
 import { CatAnimator } from '../animations/catAnimator';
-import { furDetail, furGeometry, furMaterial } from '../characters/fur';
+import { furDetail, furGeometry, furMaterial, throughEars } from '../characters/fur';
 import { bake, restWhenHidden } from '../characters/merge';
 import { mergeByMaterial } from '../environment/partGeometry';
 import { wornMaterial } from '../environment/materials';
@@ -45,18 +45,19 @@ function makeFace(coat: CoatId): { group: THREE.Group; eyes: THREE.Group[]; pupi
 }
 
 /** One cat: skinned body, fur shells, face and whatever it is wearing. */
-export function CatView({ world, id, coat, shells, worn, showAlways, shadows }: { world: World; id: CatId; coat: CoatId; shells: number; worn: Partial<Record<Slot, string>>; showAlways?: boolean; /** A cat out of view still throws shadows into it. */ shadows: boolean }) {
+export function CatView({ world, id, coat, shells, thin, worn, showAlways, shadows }: { world: World; id: CatId; coat: CoatId; shells: number; /** The sun shines through the ears. */ thin?: boolean; worn: Partial<Record<Slot, string>>; showAlways?: boolean; /** A cat out of view still throws shadows into it. */ shadows: boolean }) {
   const group = useRef<THREE.Group>(null), cfg = CATS[id];
   const ghost = useMemo(() => ({ value: 0 }), []);
   const model = useMemo(() => {
     const rig = buildCat(cfg, coat), face = makeFace(coat);
-    const skin = new THREE.SkinnedMesh(rig.base, seeThrough(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }), ghost, false)); skin.castShadow = true; skin.receiveShadow = true; skin.frustumCulled = false; skin.add(rig.root); skin.bind(rig.skeleton);
+    const hide = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85 }); if (thin) { throughEars(hide); hide.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRest = position;'); s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vRest;'); }; }
+    const skin = new THREE.SkinnedMesh(rig.base, seeThrough(hide, ghost, false)); skin.castShadow = true; skin.receiveShadow = true; skin.frustumCulled = false; skin.add(rig.root); skin.bind(rig.skeleton);
     rig.bones[B.head].add(face.group);
     return { rig, face, skin, anim: new CatAnimator(rig, cfg.id.length * 2.3, cfg.scale) };
-  }, [cfg, coat, ghost]);
+  }, [cfg, coat, ghost, thin]);
   const fur = useMemo(() => {
-    if (!shells) return null; const m = new THREE.SkinnedMesh(furGeometry(model.rig.base, shells), seeThrough(furMaterial(0.0155 * cfg.fluff, furTime), ghost, false)); m.bind(model.rig.skeleton, new THREE.Matrix4()); m.frustumCulled = false; m.receiveShadow = true; return m;
-  }, [model, shells, cfg, ghost]);
+    if (!shells) return null; const coatMat = furMaterial(0.0155 * cfg.fluff, furTime); if (thin) throughEars(coatMat); const m = new THREE.SkinnedMesh(furGeometry(model.rig.base, shells), seeThrough(coatMat, ghost, false)); m.bind(model.rig.skeleton, new THREE.Matrix4()); m.frustumCulled = false; m.receiveShadow = true; m.renderOrder = 1; /* after everything solid, as it writes no depth */ return m;
+  }, [model, shells, cfg, ghost, thin]);
   useEffect(() => () => { model.skin.geometry.dispose(); (model.skin.material as THREE.Material).dispose(); }, [model]);
   useEffect(() => () => { fur?.geometry.dispose(); (fur?.material as THREE.Material | undefined)?.dispose(); }, [fur]);
   // Accessories ride on the bones.

@@ -75,6 +75,10 @@ export function installLighting(): void {
   swap('shadowmap_pars_fragment', 'float getShadow( sampler2DShadow shadowMap', `${softShadow}\nfloat getShadow( sampler2DShadow shadowMap`);
   swap('shadowmap_pars_fragment', 'bool inFrustum = shadowCoord.x', 'if ( shadowRadius > 1.5 ) return mix( 1.0, softShadow( shadowMap, shadowCoord.xyz, shadowRadius ), shadowIntensity );\nbool inFrustum = shadowCoord.x');
 
+  // Relief maps hold the tilt in two channels and the roughness in the third.
+  swap('roughnessmap_fragment', 'float roughnessFactor = roughness;', '#if defined( PACKED ) && defined( USE_NORMALMAP_TANGENTSPACE )\nvec4 relief = texture2D( normalMap, vNormalMapUv ); float roughnessFactor = clamp( roughness * relief.b * 4.0, 0.03, 1.0 );\n#else\nfloat roughnessFactor = roughness;\n#endif');
+  swap('normal_fragment_maps', 'vec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;', '#ifdef PACKED\nvec3 mapN = vec3( relief.xy * 2.0 - 1.0, 0.0 ); mapN.z = sqrt( saturate( 1.0 - dot( mapN.xy, mapN.xy ) ) );\n#else\nvec3 mapN = texture2D( normalMap, vNormalMapUv ).xyz * 2.0 - 1.0;\n#endif');
+
   const s = skyMap(), map = new THREE.DataTexture(s.data, s.w, s.h, THREE.RGBAFormat); map.minFilter = map.magFilter = THREE.LinearFilter; map.needsUpdate = true; map.clone = () => map;
   const u = THREE.ShaderLib.physical.uniforms as Record<string, THREE.IUniform>; u.uSkyMap = { value: map }; u.uCorner = { value: indoor.corner }; u.uWindow = { value: indoor.window };
   C.lights_physical_pars_fragment += /* glsl */`
@@ -101,7 +105,12 @@ export function installLighting(): void {
         #if defined( USE_SHADOWMAP ) && NUM_DIR_LIGHT_SHADOWS > 0
           lit = receiveShadow ? getShadow( directionalShadowMap[ 0 ], directionalLightShadows[ 0 ].shadowMapSize, directionalLightShadows[ 0 ].shadowIntensity, - ${m(0.3)}, 1.0, vDirectionalShadowCoord[ 0 ] ) : 1.0;
         #endif
-        reflectedLight.directDiffuse += material.diffuseColor * sqrt( material.diffuseColor + 0.02 ) * directionalLights[ 0 ].color * through * lit * float( BACKLIGHT ) * RECIPROCAL_PI;
+        #ifdef BACKCOLOR
+          vec3 thin = BACKCOLOR;
+        #else
+          vec3 thin = material.diffuseColor * sqrt( material.diffuseColor + 0.02 );
+        #endif
+        reflectedLight.directDiffuse += thin * directionalLights[ 0 ].color * through * lit * float( BACKLIGHT ) * RECIPROCAL_PI;
       }
     #endif`;
 }

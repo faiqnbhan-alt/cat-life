@@ -36,7 +36,7 @@ export function Daylight({ world, shadows, shadowSize, every, soft, rich }: { wo
       if (hemi.current) { at(film.fill, h, hemi.current.color); hemi.current.groundColor.set('#d8b592').lerp(tmp.set('#2b3260'), dark); hemi.current.intensity = (0.72 - dark * 0.34) * soften; } if (amb.current) { amb.current.color.set('#ffe9d2').lerp(tmp.set('#7f92d6'), dark); amb.current.intensity = 0.14 + dark * 0.05; }
       scene.environmentIntensity = (0.62 - dark * 0.5) * soften;
       // Low sun warms the whole window side of a room.
-      const low = day ? Math.max(0, 1 - el * 1.25) : 0; indoor.corner.set('#fff0e2').lerp(tmp.set('#ffe0c0'), dark).multiplyScalar(0.66 + dark * 0.3); indoor.window.set('#ffffff').lerp(U.sc.value, low * 0.55).multiplyScalar(1.62 - dark * 0.5);
+      const low = day ? Math.max(0, 1 - el * 1.25) : 0; indoor.corner.set('#fff0e2').lerp(tmp.set('#ffd3a4'), dark).multiplyScalar(0.66 + dark * 0.42); indoor.window.set('#ffffff').lerp(U.sc.value, low * 0.55).multiplyScalar(1.62 - dark * 0.5);
     } else {
       if (hemi.current) { hemi.current.color.copy(U.b.value).lerp(tmp.set('#fff6e8'), 0.55).lerp(tmp.set('#5f78c4'), dark * 0.85); hemi.current.groundColor.set('#c9a37c').lerp(tmp.set('#2b3260'), dark); hemi.current.intensity = 0.86 - dark * 0.42; } if (amb.current) { amb.current.color.set('#ffeeda').lerp(tmp.set('#7f92d6'), dark); amb.current.intensity = 0.3 - dark * 0.08; }
       scene.environmentIntensity = 0.44 - dark * 0.37;

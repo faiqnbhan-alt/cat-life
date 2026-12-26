@@ -10,7 +10,7 @@ import { CatView } from '../cats/CatView';
 import { HumanView } from '../humans/HumanView';
 import { Daylight, Outdoors } from '../environment/Outdoors';
 import { SunShafts } from '../environment/SunShafts';
-import { nightGlow } from '../environment/materials';
+import { nightGlow, setDetail } from '../environment/materials';
 import { ContactShadows } from '../environment/ContactShadows';
 import { PawTrail } from '../environment/PawTrail';
 import { HouseView } from '../environment/HouseView';
@@ -74,18 +74,19 @@ export function GameCanvas() {
   const q = useGame((s) => s.settings.quality), Q = QUALITY[q], propIds = useGame((s) => s.propIds), version = useGame((s) => s.version), wrap = useRef<HTMLDivElement>(null);
   useEffect(() => { const el = wrap.current?.querySelector('canvas'); return el ? attachInput(el) : undefined; }, [Q.shadows]);
   useEffect(() => setAnisotropy(Q.aniso), [Q.aniso]);
+  useMemo(() => setDetail(Q.detail), [Q.detail]);
   const p = world.progress, looks = useMemo(() => ({ coats: { ...p.coats }, looks: { ...p.looks }, worn: structuredClone(p.equipped) }), [p, version]); // eslint-disable-line react-hooks/exhaustive-deps
   const photo = useGame((s) => s.screen === 'photo'), fx = Q.ao || Q.bloom, [live, setLive] = useState(false), go = useCallback(() => setLive(true), []);
   const n = usePieces(), composer = useRef<Composer | null>(null);
   return (
     <div ref={wrap} className="stage">
-      <Canvas frameloop={live ? 'always' : 'never'} shadows={Q.shadows ? { type: THREE.PCFShadowMap } : false} dpr={photo && !fx ? [1.5, 2] : [0.6, Q.dpr]} camera={{ fov: 55, near: 0.06, far: 130, position: [-1.2, 1.3, 4.6] }} gl={{ antialias: !fx, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }} onCreated={({ gl, scene }) => { gl.domElement.tabIndex = -1; const test = (window as unknown as { __cat?: Record<string, unknown> }).__cat; if (test) Object.assign(test, { gl, scene }); }}>
+      <Canvas frameloop={live ? 'always' : 'never'} shadows={Q.shadows ? { type: THREE.PCFShadowMap } : false} dpr={photo && !fx ? [1.5, 2] : [0.6, Q.dpr]} camera={{ fov: 55, near: 0.06, far: 130, position: [-1.2, 1.3, 4.6] }} gl={{ alpha: false, antialias: !fx, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }} onCreated={({ gl, scene }) => { gl.domElement.tabIndex = -1; const test = (window as unknown as { __cat?: Record<string, unknown> }).__cat; if (test) Object.assign(test, { gl, scene }); }}>
         <Loop /><CameraRig />
         <Suspense fallback={null}>
           <Daylight world={world} shadows={Q.shadows} shadowSize={Q.shadowSize} every={Q.shadowEvery} soft={Q.soft} rich={Q.sky} />
-          {n > 0 && <HouseView world={world} reflections={Q.reflections} lamps={Q.lampShadows} />}{n > 1 && <Outdoors world={world} grass={Q.grass} />}{n > 1 && Q.shafts > 0 && <SunShafts world={world} steps={Q.shafts} motes={Q.motes} />}{n > 2 && <><LivingDetails world={world} /><PawTrail world={world} /><ContactShadows world={world} /></>}
+          {n > 0 && <HouseView world={world} reflections={Q.reflections} lamps={Q.lampShadows} detail={Q.detail} />}{n > 1 && <Outdoors world={world} grass={Q.grass} />}{n > 1 && Q.shafts > 0 && <SunShafts world={world} steps={Q.shafts} motes={Q.motes} />}{n > 2 && <><LivingDetails world={world} /><PawTrail world={world} /><ContactShadows world={world} /></>}
           {n > 2 && <PauseGate propIds={propIds} far={Q.far} rate={Q.physics} />}
-          {n > 3 && CAT_IDS.map((id) => <CatView key={id} world={world} id={id} coat={looks.coats[id] ?? CATS[id].coat} shells={Q.furShells} worn={looks.worn[id] ?? {}} shadows={Q.shadows} />)}
+          {n > 3 && CAT_IDS.map((id) => <CatView key={id} world={world} id={id} coat={looks.coats[id] ?? CATS[id].coat} shells={Q.furShells} thin={Q.detail} worn={looks.worn[id] ?? {}} shadows={Q.shadows} />)}
           {n > 4 && HUMAN_IDS.map((id) => <HumanView key={id} world={world} id={id} look={looks.looks[id] ?? HUMANS[id].look} shadows={Q.shadows} />)}
           {n >= PIECES && <Ready go={go} fx={fx} composer={composer} />}
         </Suspense>

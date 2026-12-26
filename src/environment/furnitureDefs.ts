@@ -312,7 +312,7 @@ export const FURNITURE: Record<string, Def> = {
   curtain(b, o) {
     const w = o.w ?? 1.8, c = o.color ?? '#f0c6cf';
     b.cyl(0.018, 0.018, w + 0.5, 0, 2.28, 0, 'metal', '#d8b25a', { rz: Math.PI / 2, seg: 10 });
-    for (const s of [-1, 1]) for (let i = 0; i < 5; i++) b.cyl(0.045, 0.06, 2.2, s * (w / 2 + 0.16 - i * 0.085), 1.14, i % 2 ? 0.02 : -0.02, 'fabric', c, { seg: 10 });
+    for (const s of [-1, 1]) b.drape(0.47, 2.2, 0.05, s * (w / 2 - 0.01), 1.14, 0, c, 5);
     b.spot({ kind: 'hide', x: w / 2 + 0.02, y: 0, z: -0.06, yaw: 0, label: 'Behind the curtain', hideType: 'curtain' });
     b.spot({ kind: 'scratch', x: -w / 2 - 0.02, y: 0, z: 0.26, yaw: Math.PI, label: 'curtain', scratchType: 'curtain' });
   },

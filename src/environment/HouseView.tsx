@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import type { World } from '../game/world';
 import { HUMAN_IDS } from '../game/types';
 import { NORTH, ROOMS, WALLS, WALL_H, WALL_T, roomAt, type Opening, type WallLine } from './layout';
+import { RELIEF, relief } from './relief';
 import { FLOORS, floorTexture, scratchTexture, wallTexture } from './textures';
 import { mergeByMaterial } from './partGeometry';
 import { doorMaterials, materials, nightGlow } from './materials';
@@ -94,7 +95,7 @@ function Television({ world }: { world: World }) {
   return <group position={[-6.4, 1.0, -0.68]}><mesh position={[0, 0, -0.022]}><planeGeometry args={[1.31, 0.75]} /><meshBasicMaterial ref={mat} map={tex} toneMapped={false} /></mesh><pointLight ref={light} position={[0, 0, 0.6]} color="#a9d9ff" distance={5} decay={2} /></group>;
 }
 
-export function HouseView({ world, reflections, lamps }: { world: World; reflections: boolean; lamps: boolean }) {
+export function HouseView({ world, reflections, lamps, detail }: { world: World; reflections: boolean; lamps: boolean; detail: boolean }) {
   const walls = useMemo(wallGeometry, []), trim = useMemo(() => mergeByMaterial([{ parts: trims().parts }, { parts: gaps().parts }]), []), glass = useMemo(glassPanes, []);
   const furniture = useMemo(() => mergeByMaterial(world.house.parts), [world]);
   const floors = useMemo(() => ROOMS.filter((r) => r.floor !== 'grass').map((r) => { const f = FLOORS[r.floor], g = new THREE.PlaneGeometry(r.x1 - r.x0, r.z1 - r.z0); g.rotateX(-Math.PI / 2); g.translate((r.x0 + r.x1) / 2, r.id === 'balcony' ? 0.001 : 0, (r.z0 + r.z1) / 2); const p = g.attributes.position, uv = g.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / f.size, p.getZ(i) / f.size); return { r, g, rough: f.rough }; }), []);
@@ -114,13 +115,14 @@ export function HouseView({ world, reflections, lamps }: { world: World; reflect
     for (const s of [1, -1]) { b.box(16.9, 0.12, slope, 0, y, MID + (s * half) / 2, 'paint', T, { rx: s * 0.36 }); for (let i = 0; i < 33; i++) b.box(0.07, 0.06, slope, -8.3 + i * 0.52, y + 0.09, MID + (s * half) / 2, 'paint', '#a0472f', { rx: s * 0.36, round: 0 }); for (let k = 0; k < 16; k++) b.box(0.13, rise / 16 + 0.004, 2 * half * (1 - (k + 1.6) / 16.6), s * 8, 2.56 + ((k + 0.5) * rise) / 16, MID, 'paint', '#fff4e0', { round: 0 }); }
     b.box(17, 0.16, 0.3, 0, 2.56 + rise + 0.06, MID, 'paint', '#8f3f2c'); return mergeByMaterial([{ parts: b.parts }]);
   }, []);
-  const mats = materials(), wallMat = useMemo(() => seeThrough(new THREE.MeshStandardMaterial({ vertexColors: true, map: wallTexture(), bumpMap: wallTexture(), bumpScale: 0.4, roughness: 0.88, shadowSide: THREE.DoubleSide })), []);
+  const mats = materials(), wallMat = useMemo(() => { const m = new THREE.MeshStandardMaterial({ vertexColors: true, map: wallTexture(), roughness: 0.88, shadowSide: THREE.DoubleSide, ...(detail ? { normalMap: relief('plaster'), normalScale: new THREE.Vector2(0.2, 0.2) } : { bumpMap: wallTexture(), bumpScale: 0.4 }) }); if (detail) m.defines = { ...RELIEF }; return seeThrough(m); }, [detail]);
+  useEffect(() => () => wallMat.dispose(), [wallMat]);
   return (<>
     <group ref={rest}>
       <mesh geometry={walls} material={wallMat} castShadow receiveShadow />
       {[...trim].map(([m, g]) => <mesh key={m} geometry={g} material={mats[m]} castShadow receiveShadow />)}
       <mesh geometry={glass} renderOrder={3}><meshStandardMaterial color="#d6eef5" transparent opacity={0.16} roughness={0.03} depthWrite={false} side={THREE.DoubleSide} envMapIntensity={1.4} /></mesh>
-      {floors.map(({ r, g, rough }) => <mesh key={r.id} geometry={g} receiveShadow><meshStandardMaterial map={floorTexture(r.floor)} color={r.tint} roughness={reflections ? rough : Math.max(0.5, rough)} bumpMap={floorTexture(r.floor)} bumpScale={r.floor === 'marble' ? 0.15 : 0.5} envMapIntensity={reflections ? 0.9 : 0.4} /></mesh>)}
+      {floors.map(({ r, g, rough }) => <mesh key={r.id} geometry={g} receiveShadow><meshStandardMaterial key={`${detail}`} {...(detail ? { normalMap: relief(`floor-${r.floor}`), defines: { ...RELIEF } } : { bumpMap: floorTexture(r.floor), bumpScale: r.floor === 'marble' ? 0.15 : 0.5 })} map={floorTexture(r.floor)} color={r.tint} roughness={reflections ? rough : Math.max(0.5, rough)} envMapIntensity={reflections ? 0.9 : 0.4} /></mesh>)}
       <mesh position={[0, WALL_H + 0.05, MID]} castShadow receiveShadow><boxGeometry args={[16.14, 0.1, 6 - NORTH + 0.14]} /><meshStandardMaterial color="#fffaf0" roughness={0.95} shadowSide={THREE.DoubleSide} /></mesh>
       {[...roof].map(([m, g]) => <mesh key={m} geometry={g} material={mats[m]} castShadow />)}
       {[...furniture].map(([m, g]) => <mesh key={m} geometry={g} material={mats[m]} castShadow={m !== 'glass' && m !== 'water'} receiveShadow />)}

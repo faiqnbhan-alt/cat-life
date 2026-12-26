@@ -2,9 +2,9 @@ import type { HideType, HumanId, SpotKind } from '../game/types';
 
 /** Pure descriptions of furniture. No three.js here, so the simulation and unit tests can
  *  use the same house as the renderer. */
-export type Mat = 'wood' | 'paint' | 'fabric' | 'metal' | 'glass' | 'ceramic' | 'plastic' | 'leaf' | 'glow' | 'paper' | 'rattan' | 'shag' | 'mirror' | 'water';
+export type Mat = 'wood' | 'paint' | 'fabric' | 'metal' | 'glass' | 'ceramic' | 'plastic' | 'leaf' | 'glow' | 'paper' | 'rattan' | 'shag' | 'mirror' | 'water' | 'cloth';
 export interface Part {
-  shape: 'box' | 'cyl' | 'ball' | 'cone' | 'torus';
+  shape: 'box' | 'cyl' | 'ball' | 'cone' | 'torus' | 'drape';
   mat: Mat; color: string;
   size: [number, number, number];
   pos: [number, number, number];
@@ -40,6 +40,8 @@ export class FurnitureBuilder {
   torus(r: number, tube: number, x: number, y: number, z: number, mat: Mat, color: string, o: PartOpts = {}): this {
     return this.push('torus', [r, tube, 0], x, y, z, mat, color, o);
   }
+  /** Hanging cloth in soft folds. y is the middle, `seg` the number of folds. */
+  drape(w: number, h: number, deep: number, x: number, y: number, z: number, color: string, folds: number): this { return this.push('drape', [w, h, deep], x, y, z, 'cloth', color, { seg: folds }); }
   private push(shape: Part['shape'], size: [number, number, number], x: number, y: number, z: number, mat: Mat, color: string, o: PartOpts): this {
     this.parts.push({ shape, mat, color, size, pos: [x, y, z], rot: [o.rx ?? 0, o.ry ?? 0, o.rz ?? 0], round: o.round ?? 0, seg: o.seg ?? 20 });
     return this;

@@ -4,9 +4,11 @@ import type { Mat } from './builder';
 /** Every texture is painted in code, so there are no asset licences to track. */
 type Paint = (c: CanvasRenderingContext2D, s: number, r: () => number) => void;
 const rng = (seed: number) => (): number => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
-const cache = new Map<string, THREE.CanvasTexture>();
+const cache = new Map<string, THREE.CanvasTexture>(), others = new Map<string, THREE.Texture>();
 export let anisotropy = 4;
-export const setAnisotropy = (n: number): void => { anisotropy = n; cache.forEach((t) => { t.anisotropy = n; t.needsUpdate = true; }); };
+export const setAnisotropy = (n: number): void => { if (n === anisotropy) return; anisotropy = n; for (const l of [cache, others]) l.forEach((t) => { t.anisotropy = n; t.needsUpdate = true; }); };
+/** Lets a texture made elsewhere follow the same sharpness setting. */
+export const keepSharp = (key: string, t: THREE.Texture): void => { t.anisotropy = anisotropy; others.set(key, t); };
 function paint(key: string, size: number, fn: Paint, colour = true): THREE.CanvasTexture {
   const k = `${key}${colour}`, hit = cache.get(k); if (hit) return hit;
   const cv = document.createElement('canvas'); cv.width = cv.height = size; const c = cv.getContext('2d') as CanvasRenderingContext2D; fn(c, size, rng(key.length * 7919 + size));
@@ -59,5 +61,5 @@ export const floral = (): THREE.CanvasTexture => paint('floral', 512, (c, s, r) 
 export const scratchTexture = (): THREE.CanvasTexture => paint('scratch', 256, (c, s, r) => { c.clearRect(0, 0, s, s); for (let i = 0; i < 4; i++) { const x = 45 + i * 52; c.strokeStyle = 'rgba(250,240,220,.95)'; c.lineCap = 'round'; for (let w = 0; w < 3; w++) { c.lineWidth = 13 - w * 4; c.strokeStyle = ['rgba(60,40,30,.55)', 'rgba(250,240,220,.9)', 'rgba(110,80,60,.6)'][w]; c.beginPath(); c.moveTo(x, 18 + i * 7); c.quadraticCurveTo(x + 14, s * 0.5, x - 6 + r() * 8, s - 24 - i * 9); c.stroke(); } } });
 
 export function detailMaps(): Record<Mat, THREE.CanvasTexture | null> {
-  return { wood: paint('wood', 512, wood), fabric: paint('fabric', 512, fabric), rattan: paint('rattan', 512, rattan), shag: paint('shag', 512, shag), paint: null, metal: null, glass: null, ceramic: null, plastic: null, leaf: paint('leaf', 512, leaf), glow: null, paper: paint('paper', 256, paper), mirror: null, water: null };
+  return { wood: paint('wood', 512, wood), fabric: paint('fabric', 512, fabric), rattan: paint('rattan', 512, rattan), shag: paint('shag', 512, shag), paint: null, metal: null, glass: null, ceramic: null, plastic: null, leaf: paint('leaf', 512, leaf), glow: null, paper: paint('paper', 256, paper), mirror: null, water: null, cloth: paint('fabric', 512, fabric) };
 }
