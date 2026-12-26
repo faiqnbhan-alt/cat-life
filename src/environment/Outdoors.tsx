@@ -38,8 +38,8 @@ export function Daylight({ world, shadows, shadowSize, every, soft, rich }: { wo
       const soften = day ? 0.72 + 0.28 * THREE.MathUtils.smoothstep(el, 0.25, 0.7) : 1;
       if (hemi.current) { at(film.fill, h, hemi.current.color); hemi.current.groundColor.set('#d8b592').lerp(tmp.set('#2b3260'), dark); hemi.current.intensity = (0.72 - dark * 0.34) * soften; } if (amb.current) { amb.current.color.set('#ffe9d2').lerp(tmp.set('#7f92d6'), dark); amb.current.intensity = 0.14 + dark * 0.05; }
       scene.environmentIntensity = (0.62 - dark * 0.5) * soften;
-      // Low sun warms the whole window side of a room.
-      const low = day ? Math.max(0, 1 - el * 1.25) : 0; indoor.corner.set('#fff0e2').lerp(tmp.set('#ffd3a4'), dark).multiplyScalar(0.66 + dark * 0.42); indoor.window.set('#ffffff').lerp(U.sc.value, low * 0.55).multiplyScalar(1.62 - dark * 0.5);
+      // Rooms are bright and neutral by day. Low sun warms the whole window side.
+      const low = day ? Math.max(0, 1 - el * 1.25) : 0; indoor.corner.set('#fbfaff').lerp(tmp.set('#fff0e2'), Math.min(1, low * 1.6)).lerp(tmp.set('#ffd3a4'), dark).multiplyScalar(day ? THREE.MathUtils.lerp(1.02 - low * 0.3, 1.08, dark) : 1.08); indoor.window.set('#ffffff').lerp(U.sc.value, low * 0.55).multiplyScalar(day ? THREE.MathUtils.lerp(2.05 - low * 0.35, 1.12, dark) : 1.12);
     } else {
       if (hemi.current) { hemi.current.color.copy(U.b.value).lerp(tmp.set('#fff6e8'), 0.55).lerp(tmp.set('#5f78c4'), dark * 0.85); hemi.current.groundColor.set('#c9a37c').lerp(tmp.set('#2b3260'), dark); hemi.current.intensity = 0.86 - dark * 0.42; } if (amb.current) { amb.current.color.set('#ffeeda').lerp(tmp.set('#7f92d6'), dark); amb.current.intensity = 0.3 - dark * 0.08; }
       scene.environmentIntensity = 0.44 - dark * 0.37;
@@ -76,7 +76,7 @@ export function Outdoors({ world, grass, level }: { world: World; grass: number;
     // Broad patches of younger and drier grass, matching the blades that grow there.
     const c = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i), q = level ? 0.5 + 0.28 * Math.sin(x * 1.25 + Math.sin(z * 1.9) * 1.3) + 0.22 * Math.sin(z * 1.7 - x * 0.6 + 2) : 0; c.set(level ? [0.86 + q * 0.3, 0.88 + q * 0.12, 0.82 + q * 0.06] : [1, 1, 1], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g;
   }, [level]);
-  return (<group><mesh geometry={lawn} receiveShadow><meshStandardMaterial map={floorTexture('grass')} color="#8cc067" vertexColors roughness={1} /></mesh>{[...parts].map(([m, g]) => <mesh key={m} geometry={g} material={materials()[m]} castShadow receiveShadow />)}{level > 0 && <><Garden world={world} level={level} grass={grass} /><Pond world={world} mirror={level > 2} /><Horizon world={world} level={level} /></>}<Butterflies world={world} /></group>);
+  return (<group><mesh geometry={lawn} receiveShadow><meshStandardMaterial map={floorTexture('grass')} color={level ? '#7dc06a' : '#8cc067'} vertexColors roughness={1} /></mesh>{[...parts].map(([m, g]) => <mesh key={m} geometry={g} material={materials()[m]} castShadow receiveShadow />)}{level > 0 && <><Garden world={world} level={level} grass={grass} /><Pond world={world} mirror={level > 2} /><Horizon world={world} level={level} /></>}<Butterflies world={world} /></group>);
 }
 function Butterflies({ world }: { world: World }) {
   const refs = useRef<THREE.Group[]>([]), wing = useMemo(() => { const g = new THREE.CircleGeometry(0.045, 12); g.scale(1, 1.3, 1); g.translate(0.045, 0, 0); g.rotateX(-Math.PI / 2); return g; }, []);

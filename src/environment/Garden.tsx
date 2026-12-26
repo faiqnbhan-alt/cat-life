@@ -44,7 +44,7 @@ function grassMaterial(perTile: number): THREE.MeshStandardMaterial {
         float keep = mix(1.0, 0.2, smoothstep(2.6, 11.0, far)); transformed *= 1.0 - smoothstep(keep - 0.14, keep, rank); transformed.xz *= 1.0 + smoothstep(3.0, 11.0, far) * 0.9;
         vec3 off = sway(root, uv.y); ${LOCAL}
         float n = fract(sin(dot(root.xz, vec2(12.99, 78.23))) * 43758.5), p = 0.5 + 0.28 * sin(root.x * 1.25 + sin(root.z * 1.9) * 1.3) + 0.22 * sin(root.z * 1.7 - root.x * 0.6 + 2.0);
-        vec3 low = mix(vec3(0.085, 0.21, 0.045), vec3(0.13, 0.25, 0.05), p), high = mix(vec3(0.3, 0.52, 0.12), vec3(0.47, 0.58, 0.16), p * 0.7 + n * 0.3); vBlade = mix(low, high, uv.y) * (0.84 + 0.32 * n); }`);
+        vec3 low = mix(vec3(0.06, 0.2, 0.05), vec3(0.09, 0.24, 0.055), p), high = mix(vec3(0.2, 0.5, 0.13), vec3(0.33, 0.58, 0.17), p * 0.7 + n * 0.3); vBlade = mix(low, high, uv.y) * (0.84 + 0.32 * n); }`);
     s.fragmentShader = sameBothSides(s.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec3 vBlade;').replace('#include <color_fragment>', 'diffuseColor.rgb = clamp(vBlade, 0.0, 1.0);'));
   };
   const key = `grass|${perTile}`; m.onBeforeCompile.toString = () => key; m.customProgramCacheKey = () => key; return m;

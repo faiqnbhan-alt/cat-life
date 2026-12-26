@@ -18,3 +18,8 @@ export function freeze(o: THREE.Object3D | null): void { o?.traverse((q) => { q.
 export function rest(o: THREE.Object3D | null): void { if (!o) return; freeze(o); o.updateMatrixWorld = () => {}; }
 /** Skips a branch while it is hidden. It catches up in the first frame it is shown. */
 export function restWhenHidden(o: THREE.Object3D | null): void { if (o) o.updateMatrixWorld = function (force) { if (this.visible) THREE.Object3D.prototype.updateMatrixWorld.call(this, force); }; }
+/** For what physics moves now and then: put it where it is now, with its parts. */
+export function stir(o: THREE.Object3D): void { o.updateMatrix(); THREE.Object3D.prototype.updateMatrixWorld.call(o, true); }
+/** …and skip it from then on. It stays exactly there until it is stirred again. */
+const still = (): void => {};
+export function settle(o: THREE.Object3D): void { o.updateMatrixWorld = still; }

@@ -8,7 +8,7 @@ import { FurnitureBuilder } from '../environment/builder';
 import { mergeByMaterial } from '../environment/partGeometry';
 import { materials } from '../environment/materials';
 import { seeThrough } from '../environment/seeThrough';
-import { rest } from '../characters/merge';
+import { rest, settle, stir } from '../characters/merge';
 import { propImpact, propMoved } from '../game/sim';
 import type { PropState, World } from '../game/world';
 import { CAT_IDS, HUMAN_IDS, type CatId } from '../game/types';
@@ -75,7 +75,7 @@ function Bodies({ world }: { world: World }) {
 function PropDrawing({ far }: { far: number }) {
   const t = useRef(0);
   useFrame(({ camera }, dt) => {
-    moving.forEach((m, id) => { m.o.updateMatrix(); m.o.matrixWorldNeedsUpdate = true; if (--m.left <= 0) moving.delete(id); });
+    moving.forEach((m, id) => { stir(m.o); if (--m.left <= 0) { settle(m.o); moving.delete(id); } });
     if ((t.current -= dt) > 0) return; t.current = 0.2; const c = camera.position;
     shown.forEach(({ o, p }) => { const d = Math.hypot(p.pos.x - c.x, p.pos.z - c.z); o.visible = (p.status === 'home' || p.status === 'displaced') && d < far; const near = d < 5.5; if (o.userData.near !== near) { o.userData.near = near; for (const m of o.children) m.castShadow = near; } });
   });

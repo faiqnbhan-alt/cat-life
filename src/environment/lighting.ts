@@ -99,7 +99,7 @@ export function installLighting(): void {
     #if defined( STANDARD ) && NUM_DIR_LIGHT_SHADOWS > 0
       // Polished floors catch the sun without turning into a white sheet.
       reflectedLight.directSpecular /= 1.0 + max( reflectedLight.directSpecular.r, max( reflectedLight.directSpecular.g, reflectedLight.directSpecular.b ) ) * 1.6;
-      { vec3 sky = skyLight( geometryPosition, geometryNormal ); irradiance *= sky; iblIrradiance *= sky; radiance *= sky; }
+      { vec3 sky = skyLight( geometryPosition, geometryNormal ); irradiance *= sky; iblIrradiance *= sky; radiance *= min( sky, vec3( 1.15 ) ); }
     #endif
     ${C.lights_fragment_end}`;
   C.lights_fragment_begin += /* glsl */`
