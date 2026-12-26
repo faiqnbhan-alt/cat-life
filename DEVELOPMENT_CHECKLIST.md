@@ -45,7 +45,7 @@ Phases 1 to 11 were built as one connected system and committed in larger steps,
 
 - `npm test`: 214 of 214
 - Browser checks on the production build: keyboard 41 of 41, touch 31 of 31. Tutorial, new features, photo mode, controller and Bahasa Melayu all passed
-- __PLAY__
+- Ten minutes of random keys and mouse, 2,123 key presses: no errors, no cats inside each other, memory steady at about 103 MB, never below 85 frames per second
 - Edge 159: starts, plays and pauses with no errors
 - A save made by the first public version loads with nothing broken or floating
 
@@ -67,7 +67,7 @@ Measured on an AMD Ryzen 7 250 laptop with a GeForce RTX 5060, plugged in, Chrom
 | Medium | 420 | 372 |
 | High | 230 | 195 |
 
-__IGPU__
+On the integrated Radeon 780M: Low 304 before and 309 now, Medium 226 and 170, High 84 and 68. The richer rooms cost some speed on Medium and High.
 
 A slow phone was imitated with a phone-sized screen, integrated graphics and the processor slowed 6 times, on Low: 25 frames per second before, 24 now. That is a harsher test than the 4 times used for the first version, so do not compare it with older figures.
 
