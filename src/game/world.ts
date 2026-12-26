@@ -91,6 +91,11 @@ export interface HideSeek {
   bells: number; bell: { from: P2; to: P2; at: number; dur: number; rang: boolean } | null;
 }
 export interface Scar { x: number; y: number; z: number; yaw: number }
+/** A claw mark on whatever is scratched from this spot. */
+export function markAt(s: Spot): Scar {
+  const flat = s.scratchType === 'carpet', k = flat ? 0.15 : 0.165, fx = Math.sin(s.yaw), fz = Math.cos(s.yaw);
+  return { x: s.pos.x + fx * k + rand(-0.1, 0.1) * Math.abs(fz), y: flat ? 0.026 : rand(0.18, 0.36), z: s.pos.z + fz * k + rand(-0.1, 0.1) * Math.abs(fx), yaw: s.yaw };
+}
 
 export class World {
   house: House; col: CollisionWorld; camCol: CollisionWorld; nav: { cat: NavGrid; human: NavGrid };

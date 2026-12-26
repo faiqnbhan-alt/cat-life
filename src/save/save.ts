@@ -4,7 +4,7 @@ import { COATS } from '../config/cats';
 import { LOOKS } from '../config/humans';
 import { newProgress, type Progress } from '../progression/progress';
 import { placeToy } from '../progression/wire';
-import type { World } from '../game/world';
+import { markAt, type PropState, type Scar, type World } from '../game/world';
 import { CAT_IDS, HUMAN_IDS, NEED_IDS, type CatId, type Mess, type V3 } from '../game/types';
 
 export const SAVE_VERSION = 1;
@@ -37,13 +37,19 @@ export function validate(raw: unknown): SaveData | null {
   const p = { ...newProgress(), ...d.progress }; p.level = Math.round(num(p.level, 1, 1, 99)); p.exp = num(p.exp, 0, 0);
   for (const id of CAT_IDS) if (p.coats[id] && !COATS[p.coats[id]]) delete p.coats[id]; for (const id of HUMAN_IDS) if (p.looks[id] && !LOOKS[p.looks[id]]) delete p.looks[id]; d.progress = p; return d;
 }
+// The house can change between versions of the game. Whatever a save remembers by position is
+// moved to where it belongs now, so nothing floats, falls and smashes, or is out of reach.
+/** Whether something still lies on a surface here. */
+function lies(w: World, p: PropState, x: number, y: number, z: number): boolean { const s = PROPS[p.type], low = y - (s.shape === 'ball' ? s.size[0] : s.size[1]); return low - w.col.ground(x, z, 0.03, low + 0.1) < 0.15; }
+function marks(w: World, f: string, list: Scar[]): Scar[] { const at = w.spots.filter((s) => s.kind === 'scratch' && s.furniture === f); return at.length ? list.map((m) => (at.some((s) => Math.hypot(s.pos.x - m.x, s.pos.z - m.z) < 0.3) ? { ...m } : markAt(at[0]))) : []; }
+function reachable(w: World, m: Mess): Mess { const n = w.nav.human.nearest(m.x, m.z); return n && Math.hypot(n.x - m.x, n.z - m.z) > 0.3 ? { ...m, x: n.x, z: n.z } : { ...m }; }
 export function restore(w: World, d: SaveData): void {
   w.resetLife(); w.player = d.player; w.minutes = d.minutes; w.chaos = d.chaos; w.progress = JSON.parse(JSON.stringify(d.progress));
   for (const id of CAT_IDS) { const s = d.cats[id], c = w.cats[id]; Object.assign(c.needs, s.needs); Object.assign(c.rel, s.rel); c.stats = { ...s.stats }; const n = w.nav.cat.nearest(num(s.pos?.x, -3), num(s.pos?.z, 3)); if (n) c.pos = { x: n.x, y: 0, z: n.z }; }
   for (const b of w.bowls) b.level = num(d.bowls?.[b.id], b.level, 0, 100);
   for (const t of w.progress.toysOut) if (PROPS[t]) placeToy(w, t);
-  for (const [id, v] of Object.entries(d.props ?? {})) { const p = w.props.get(id); if (!p) continue; const [st, x, y, z] = v; if (st === 'broken' || st === 'gone') { p.status = st; p.pos = { x, y, z }; p.respawnAt = 20; } else { p.status = 'displaced'; p.pos = { x: num(x, p.home.x), y: num(y, 0.2) + 0.02, z: num(z, p.home.z) }; p.counted = true; } p.reset = true; }
-  w.messes = d.messes.map((m) => ({ ...m, known: false, progress: num(m.progress, 0, 0, 0.99) })); w.damage = { ...d.damage }; w.scars = JSON.parse(JSON.stringify(d.scars ?? {})); w.humans.juwan.cleaned = num(d.cleaned, 0, 0);
+  for (const [id, v] of Object.entries(d.props ?? {})) { const p = w.props.get(id); if (!p) continue; const [st, x, y, z] = v; if (st === 'broken' || st === 'gone') { p.status = st; p.pos = { x, y, z }; p.respawnAt = 20; } else { if (!lies(w, p, num(x, p.home.x), num(y, 0.2), num(z, p.home.z))) continue; p.status = 'displaced'; p.pos = { x: num(x, p.home.x), y: num(y, 0.2) + 0.02, z: num(z, p.home.z) }; p.counted = true; } p.reset = true; }
+  w.messes = d.messes.map((m) => ({ ...reachable(w, m), known: false, progress: num(m.progress, 0, 0, 0.99) })); w.damage = { ...d.damage }; w.scars = Object.fromEntries(Object.entries(d.scars ?? {}).map(([f, l]) => [f, marks(w, f, l)])); w.humans.juwan.cleaned = num(d.cleaned, 0, 0);
 }
 
 // ---- Storage: IndexedDB first, localStorage if the browser refuses -------

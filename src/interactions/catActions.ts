@@ -2,7 +2,7 @@ import { CHAOS, PHYSICS, RECOVERY } from '../config/balance';
 import { PROPS } from '../config/props';
 import { CATS } from '../config/cats';
 import { roomAt } from '../environment/layout';
-import { angleTo, dist2, pick, rand, type Cat, type CatAction, type Human, type PropState, type World } from '../game/world';
+import { angleTo, dist2, pick, rand, type Cat, type CatAction, type Human, type PropState, type World, markAt } from '../game/world';
 import type { HumanId, Mess, Spot, V3 } from '../game/types';
 import { strokeFactor } from '../game/care';
 
@@ -88,9 +88,8 @@ export function scratch(w: World, c: Cat, s: Spot): CatAction {
       w.need(c, 'happiness', RECOVERY.scratchHappiness); c.stats.scratches = (c.stats.scratches ?? 0) + 1;
       if (!harmless) {
         const before = w.damage[s.furniture] ?? 0, now = Math.min(100, before + 14); w.damage[s.furniture] = now;
-        const flat = type === 'carpet', sc = (w.scars[s.furniture] ??= []);
-        const fx = Math.sin(s.yaw), fz = Math.cos(s.yaw);
-        sc.push({ x: s.pos.x + fx * (flat ? 0.15 : 0.165) + rand(-0.1, 0.1) * Math.abs(fz), y: flat ? 0.026 : rand(0.18, 0.36), z: s.pos.z + fz * (flat ? 0.15 : 0.165) + rand(-0.1, 0.1) * Math.abs(fx), yaw: s.yaw });
+        const sc = (w.scars[s.furniture] ??= []), fx = Math.sin(s.yaw), fz = Math.cos(s.yaw);
+        sc.push(markAt(s));
         if (sc.length > 8) sc.shift();
         w.addChaos(CHAOS.scratch);
         if (before < 55 && now >= 55) w.addMess('fluff', s.pos.x + rand(-0.15, 0.15) - fx * 0.12, s.pos.z + rand(-0.15, 0.15) - fz * 0.12, c.id, w.isPlayer(c.id));
