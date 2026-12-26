@@ -6,6 +6,7 @@ import { bubbleEls } from './ui/bubbles';
 import { Hud } from './ui/Hud';
 import { Icon } from './ui/Icon';
 import { Help } from './ui/Help';
+import { Photo } from './ui/Photo';
 import { Touch } from './ui/Touch';
 import { Credits, HideSeekResult, MainMenu, NewGame, PauseMenu, Saves, SettingsScreen } from './ui/Menus';
 import { Achievements, Characters, Collection, Inventory, Missions, Stats } from './ui/Panels';
@@ -15,10 +16,10 @@ const Bubbles = () => <div className="bubbles" aria-hidden="true">{HUMAN_IDS.map
 const Toasts = ({ list }: { list: Toast[] }) => <div className="toasts" role="status" aria-live="polite">{list.map((t) => <div key={t.id} className={`toast ${t.kind}`}><Icon name={t.icon ?? 'paw'} size={22} /><div><b>{t.title}</b>{t.text && <span>{t.text}</span>}</div></div>)}</div>;
 
 export function App() {
-  const screen = useGame((s) => s.screen), started = useGame((s) => s.started), toasts = useGame((s) => s.toasts), k = useGame((s) => s.settings.textScale), calm = useGame((s) => s.settings.reducedMotion);
+  const screen = useGame((s) => s.screen), started = useGame((s) => s.started), toasts = useGame((s) => s.toasts), k = useGame((s) => s.settings.textScale), calm = useGame((s) => s.settings.reducedMotion), pad = useGame((s) => s.device !== 'keys');
   useEffect(() => { document.documentElement.style.setProperty('--k', String(k)); }, [k]);
   // Keep the keyboard on the game, not the browser's focus ring.
   useEffect(() => { if (screen === 'playing') (document.activeElement as HTMLElement | null)?.blur(); }, [screen]);
-  const panel = { menu: <MainMenu />, newgame: <NewGame />, help: <Help />, paused: <PauseMenu />, saves: <Saves />, settings: <SettingsScreen />, credits: <Credits />, achievements: <Achievements />, collection: <Collection />, inventory: <Inventory />, stats: <Stats />, missions: <Missions />, characters: <Characters /> } as Record<string, React.ReactNode>;
-  return <div className={`app ${calm ? 'calm' : ''} on-${screen}`}><GameCanvas /><Bubbles />{started && screen === 'playing' && <><Hud /><Touch /><HideSeekResult /></>}{panel[screen]}<Toasts list={toasts} /></div>;
+  const panel = { menu: <MainMenu />, newgame: <NewGame />, help: <Help />, paused: <PauseMenu />, saves: <Saves />, settings: <SettingsScreen />, credits: <Credits />, achievements: <Achievements />, collection: <Collection />, inventory: <Inventory />, stats: <Stats />, missions: <Missions />, characters: <Characters />, photo: <Photo /> } as Record<string, React.ReactNode>;
+  return <div className={`app ${calm ? 'calm' : ''} ${pad ? 'by-pad' : ''} on-${screen}`}><GameCanvas /><Bubbles />{started && screen === 'playing' && <><Hud /><Touch /><HideSeekResult /></>}{panel[screen]}<Toasts list={toasts} /></div>;
 }

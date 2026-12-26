@@ -32,4 +32,5 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'garden', title: 'Garden Ranger', text: 'Chase 5 butterflies', goal: 5, value: (p) => count(p, 'butterflies'), exp: 50, reward: 'sprout' },
   { id: 'skills', title: 'Three of a Kind', text: 'Use Bella, Tom and Simba’s special skills everywhere', goal: ALL_SKILLS.length, value: (p) => size(p, 'skills'), exp: 100, reward: 'teamScarf' },
   { id: 'family', title: 'Part of the Family', text: 'Finish every family story', goal: STORY_COUNT, value: (p) => size(p, 'stories'), exp: 120, reward: 'locket' },
+  { id: 'photos', title: 'Picture Perfect', text: 'Photograph eight different things', goal: 8, value: (p) => size(p, 'photos'), exp: 80, reward: 'beret' },
 ];

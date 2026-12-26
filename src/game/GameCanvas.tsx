@@ -18,6 +18,7 @@ import { audio } from '../audio/audio';
 import { bubblesFrame } from '../ui/bubbles';
 import { CameraRig } from './CameraRig';
 import { attachInput, readMovement } from './input';
+import { pollPad } from './padInput';
 import { step } from './sim';
 import { syncHud, useGame, world } from './store';
 import { CAT_IDS, HUMAN_IDS } from './types';
@@ -32,6 +33,7 @@ function Loop() {
   const frames = useRef({ n: 0, t: 0 });
   useFrame((st, dtRaw) => {
     const f = frames.current; f.n++; f.t += dtRaw; if (f.t >= 0.5) { useGame.setState({ fps: Math.round(f.n / f.t) }); f.n = 0; f.t = 0; }
+    pollPad(Math.min(dtRaw, 0.1));
     if (!paused()) { if (world.controlled && useGame.getState().screen === 'playing') readMovement(); else { world.input.x = 0; world.input.z = 0; } let left = Math.min(dtRaw, 0.1); while (left > 1e-5) { const dt = Math.min(left, 1 / 30); step(world, dt); left -= dt; } }
     audio.tick(world, Math.min(dtRaw, 0.1)); syncHud(dtRaw); bubblesFrame(st.camera, st.size.width, st.size.height);
   }, -10);
@@ -55,11 +57,11 @@ export function GameCanvas() {
   useEffect(() => { const el = wrap.current?.querySelector('canvas'); return el ? attachInput(el) : undefined; }, [Q.shadows]);
   useEffect(() => setAnisotropy(Q.aniso), [Q.aniso]);
   const p = world.progress, looks = useMemo(() => ({ coats: { ...p.coats }, looks: { ...p.looks }, worn: structuredClone(p.equipped) }), [p, version]); // eslint-disable-line react-hooks/exhaustive-deps
-  const fx = Q.ao || Q.bloom, [live, setLive] = useState(false), go = useCallback(() => setLive(true), []);
+  const photo = useGame((s) => s.screen === 'photo'), fx = Q.ao || Q.bloom, [live, setLive] = useState(false), go = useCallback(() => setLive(true), []);
   const n = usePieces(), composer = useRef<Composer | null>(null);
   return (
     <div ref={wrap} className="stage">
-      <Canvas frameloop={live ? 'always' : 'never'} shadows={Q.shadows ? { type: THREE.PCFShadowMap } : false} dpr={[0.6, Q.dpr]} camera={{ fov: 55, near: 0.06, far: 130, position: [-1.2, 1.3, 4.6] }} gl={{ antialias: !fx, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }} onCreated={({ gl }) => { gl.domElement.tabIndex = -1; }}>
+      <Canvas frameloop={live ? 'always' : 'never'} shadows={Q.shadows ? { type: THREE.PCFShadowMap } : false} dpr={photo && !fx ? [1.5, 2] : [0.6, Q.dpr]} camera={{ fov: 55, near: 0.06, far: 130, position: [-1.2, 1.3, 4.6] }} gl={{ antialias: !fx, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.12 }} onCreated={({ gl }) => { gl.domElement.tabIndex = -1; }}>
         <Loop /><CameraRig />
         <Suspense fallback={null}>
           <Daylight world={world} shadows={Q.shadows} shadowSize={Q.shadowSize} />

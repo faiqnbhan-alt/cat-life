@@ -9,6 +9,7 @@ import { actions, isTouch, sneaky, stick } from '../game/input';
 import { changeCat, useGame, world } from '../game/store';
 import { CAT_IDS, NEED_IDS, type CatId, type NeedId } from '../game/types';
 import { Icon } from './Icon';
+import { Key } from './Key';
 import { Portrait } from './Portrait';
 import { TutorialCard, met } from './Tutorial';
 import { HELP, thriving, worstNeed } from '../game/care';
@@ -23,7 +24,7 @@ export const clock = (m: number): string => `${String(Math.floor(m / 60) % 24).p
 function Needs() {
   const c = world.cat, n = worstNeed(c), v = c.needs[n], low = v <= NEEDS[n].low, touch = isTouch(), going = world.guide?.need;
   return <div className="needs"><ul aria-label={t('Needs')}>{NEED_IDS.map((k) => { const q = Math.round(c.needs[k]), s = q <= NEEDS[k].urgent ? 'urgent' : q <= NEEDS[k].low ? 'low' : 'ok'; return <li key={k}><button className={`need ${s} ${going === k ? 'going' : ''}`} role="meter" aria-label={t(NEEDS[k].label)} aria-valuenow={q} aria-valuemin={0} aria-valuemax={100} title={`${t(NEEDS[k].label)}: ${q}. ${t(NEEDS[k].recovery)}.`} onClick={() => actions.seekNeed(k)}><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="17" className="need-bg" /><circle cx="20" cy="20" r="17" className="need-v" pathLength={100} strokeDasharray={`${q} 100`} /></svg><Icon name={NEED_ICON[k]} size={18} /></button></li>; })}</ul>
-    <p className={`mood ${low ? (v <= NEEDS[n].urgent ? 'urgent' : 'low') : ''}`}>{going ? <>{t('Follow the paw prints')}{!touch && <><kbd>V</kbd>{t('Stop')}</>}</> : low ? <><b>{t(v <= NEEDS[n].urgent ? HELP[n].urgent : HELP[n].low)}</b>{!touch && <kbd>V</kbd>}{t(HELP[n].find)}</> : thriving(c) ? <><Icon name="sparkle" size={15} />{t('Feeling great: 25% more EXP')}</> : t('Doing fine')}</p></div>;
+    <p className={`mood ${low ? (v <= NEEDS[n].urgent ? 'urgent' : 'low') : ''}`}>{going ? <>{t('Follow the paw prints')}{!touch && <><Key id="need" />{t('Stop')}</>}</> : low ? <><b>{t(v <= NEEDS[n].urgent ? HELP[n].urgent : HELP[n].low)}</b><Key id="need" />{t(HELP[n].find)}</> : thriving(c) ? <><Icon name="sparkle" size={15} />{t('Feeling great: 25% more EXP')}</> : t('Doing fine')}</p></div>;
 }
 /** A strip of curtain. The more chaos, the more of it has been clawed open. */
 export function ChaosMeter() {
@@ -40,30 +41,30 @@ export function ChaosMeter() {
 }
 /** The family story: whose it is, what to do now, and how far along. */
 function StoryCard() {
-  const s = storyNow(world); if (!s) return null; const touch = isTouch(), way = !!storyLead(world), going = world.guide && !world.guide.need, g = storyGoal(world);
-  return <button className={`story w-${s.story.who}`} disabled={!way} onClick={actions.story} title={way ? t('Show the way') : undefined}><b>{t(s.story.title)}<span className="story-dots" aria-label={t('Step {n} of {all}', { n: s.step + 1, all: 3 })}>{[0, 1, 2].map((i) => <i key={i} className={i < s.step ? 'did' : i === s.step ? 'now' : ''} />)}</span></b><span>{t(storyText(world))}{g && <em> {g[0]}/{g[1]}</em>}</span>{way && <small>{!touch && <kbd>V</kbd>}<Icon name="paw" size={12} />{t(going ? 'Hide the paw prints' : 'Show the way')}</small>}</button>;
+  const s = storyNow(world); if (!s) return null; const way = !!storyLead(world), going = world.guide && !world.guide.need, g = storyGoal(world);
+  return <button className={`story w-${s.story.who}`} disabled={!way} onClick={actions.story} title={way ? t('Show the way') : undefined}><b>{t(s.story.title)}<span className="story-dots" aria-label={t('Step {n} of {all}', { n: s.step + 1, all: 3 })}>{[0, 1, 2].map((i) => <i key={i} className={i < s.step ? 'did' : i === s.step ? 'now' : ''} />)}</span></b><span>{t(storyText(world))}{g && <em> {g[0]}/{g[1]}</em>}</span>{way && <small><Key id="need" /><Icon name="paw" size={12} />{t(going ? 'Hide the paw prints' : 'Show the way')}</small>}</button>;
 }
 /** One goal at a time. The rest unfold when asked for. */
 function Goals() {
-  const open = useGame((s) => s.goals), set = useGame((s) => s.set), list = [...world.progress.daily, ...world.progress.weekly], now = list.find((m) => !m.done), touch = isTouch();
+  const open = useGame((s) => s.goals), set = useGame((s) => s.set), list = [...world.progress.daily, ...world.progress.weekly], now = list.find((m) => !m.done);
   const row = (m: (typeof list)[number]): React.ReactNode => { const d = MISSION_BY_ID[m.id]; return d && <li key={m.id} className={m.done ? 'done' : ''}><Icon name={m.done ? 'check' : 'dot'} size={12} /><span>{t(d.title)}</span>{d.goal > 1 && !m.done && <em>{m.progress}/{d.goal}</em>}</li>; };
-  return <div className={`missions ${open ? 'open' : ''}`}><button className="missions-head" aria-expanded={open} onClick={() => set({ goals: !open })}><Icon name="scroll" size={15} />{t(open ? 'Missions' : 'Next goal')}<span>{list.filter((m) => m.done).length}/{list.length}</span>{!touch && <kbd>M</kbd>}</button><ul>{open ? list.map(row) : now ? row(now) : <li><Icon name="check" size={12} /><span>{t('All done for today')}</span></li>}</ul></div>;
+  return <div className={`missions ${open ? 'open' : ''}`}><button className="missions-head" aria-expanded={open} onClick={() => set({ goals: !open })}><Icon name="scroll" size={15} />{t(open ? 'Missions' : 'Next goal')}<span>{list.filter((m) => m.done).length}/{list.length}</span><Key id="goals" /></button><ul>{open ? list.map(row) : now ? row(now) : <li><Icon name="check" size={12} /><span>{t('All done for today')}</span></li>}</ul></div>;
 }
 function Prompt() {
-  const { prompts, pick } = useGame(), touch = isTouch(), c = world.cat, a = c.action;
+  const { prompts, pick } = useGame(), c = world.cat, a = c.action;
   if (sneaky() && c.phase === 'do') return <Sneak />;
   if (a) {
     if (!a.hold || c.phase !== 'do') return null; const text = a.kind === 'sleep' ? 'Sleeping' : a.kind === 'hide' ? `Hidden: ${a.spot?.label.toLowerCase()}` : a.kind === 'groom' ? 'Grooming' : 'Relaxing';
     return <div className="prompt quiet"><span>{text}. Move to stop.</span></div>;
   }
   const h = hideNear(world), p = prompts[pick]; if (!p && !h) return null;
-  return <div className="prompt">{p && <button className="prompt-main" onClick={actions.interact}>{!touch && <kbd>E</kbd>}<Icon name={p.icon} />{p.label}</button>}{prompts.length > 1 && <button className="prompt-alt" onClick={actions.cycle}>{!touch && <kbd>Q</kbd>}{prompts.length - 1} more</button>}{h && <button className="prompt-alt" onClick={actions.hide}>{!touch && <kbd>C</kbd>}<Icon name="box" size={15} />Hide: {h.label.toLowerCase()}</button>}</div>;
+  return <div className="prompt">{p && <button className="prompt-main" onClick={actions.interact}><Key id="interact" /><Icon name={p.icon} />{p.label}</button>}{prompts.length > 1 && <button className="prompt-alt" onClick={actions.cycle}><Key id="cycle" />{prompts.length - 1} more</button>}{h && <button className="prompt-alt" onClick={actions.hide}><Key id="hide" /><Icon name="box" size={15} />Hide: {h.label.toLowerCase()}</button>}</div>;
 }
 /** What a hidden cat can do while somebody searches. Works with keys, mouse and fingers. */
 function Sneak() {
-  const h = world.hs, touch = isTouch(), hold = (on: boolean) => (e: React.PointerEvent) => { e.preventDefault(); stick.hold = on; };
+  const h = world.hs, hold = (on: boolean) => (e: React.PointerEvent) => { e.preventDefault(); stick.hold = on; };
   useEffect(() => () => { stick.hold = false; }, []);
-  return <div className={`prompt sneak ${h.near ? 'near' : ''}`}><button className={`prompt-main breath ${h.still ? 'on' : ''}`} style={{ '--v': h.breath } as React.CSSProperties} onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerLeave={hold(false)} onPointerCancel={hold(false)} onContextMenu={(e) => e.preventDefault()}>{!touch && <kbd>{t('Space')}</kbd>}{t('Hold your breath')}</button><button className="prompt-alt" disabled={!h.bells} onClick={actions.bell}>{!touch && <kbd>E</kbd>}<Icon name="ball" size={15} />{t('Throw a bell')} <b>{h.bells}</b></button><button className="prompt-alt" onClick={actions.hide}>{!touch && <kbd>C</kbd>}{t('Come out')}</button></div>;
+  return <div className={`prompt sneak ${h.near ? 'near' : ''}`}><button className={`prompt-main breath ${h.still ? 'on' : ''}`} style={{ '--v': h.breath } as React.CSSProperties} onPointerDown={hold(true)} onPointerUp={hold(false)} onPointerLeave={hold(false)} onPointerCancel={hold(false)} onContextMenu={(e) => e.preventDefault()}><Key id="jump" />{t('Hold your breath')}</button><button className="prompt-alt" disabled={!h.bells} onClick={actions.bell}><Key id="interact" /><Icon name="ball" size={15} />{t('Throw a bell')} <b>{h.bells}</b></button><button className="prompt-alt" onClick={actions.hide}><Key id="hide" />{t('Come out')}</button></div>;
 }
 function HideSeekBar() {
   const h = world.hs; if (h.phase !== 'count' && h.phase !== 'seek') return null; const max = h.phase === 'count' ? HIDE_SEEK.countSeconds : h.total;

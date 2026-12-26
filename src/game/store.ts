@@ -28,11 +28,11 @@ function loadSettings(): Settings { try { const v = JSON.parse(localStorage.getI
 export interface Toast { id: number; kind: 'exp' | 'notice' | 'event' | 'achievement' | 'mission' | 'unlock' | 'level'; title: string; text?: string; icon?: string; until: number }
 export interface GameStore {
   screen: GameScreen; back: GameScreen; started: boolean; ready: boolean; tick: number; propIds: string; version: number;
-  settings: Settings; toasts: Toast[]; expPop: { n: number; amount: number; reason: string } | null; prompts: Interaction[]; pick: number; slot: SlotId; busy: boolean; lastSave: number; hsResult: 'won' | 'lost' | null; fps: number; /** The whole mission list is unfolded. */ goals: boolean;
+  settings: Settings; toasts: Toast[]; expPop: { n: number; amount: number; reason: string } | null; prompts: Interaction[]; pick: number; slot: SlotId; busy: boolean; lastSave: number; hsResult: 'won' | 'lost' | null; fps: number; /** What the player touched last, so prompts name the right buttons. */ device: 'keys' | 'xbox' | 'ps'; /** The whole mission list is unfolded. */ goals: boolean;
   go: (s: GameScreen, back?: GameScreen) => void; set: (p: Partial<GameStore>) => void; setSettings: (p: Partial<Settings>) => void;
 }
 export const useGame = create<GameStore>((set, get) => ({
-  screen: 'loading', back: 'menu', started: false, ready: false, tick: 0, propIds: '0', version: 0, settings: loadSettings(), toasts: [], expPop: null, prompts: [], pick: 0, slot: 'auto', busy: false, lastSave: 0, hsResult: null, fps: 0, goals: false,
+  screen: 'loading', back: 'menu', started: false, ready: false, tick: 0, propIds: '0', version: 0, settings: loadSettings(), toasts: [], expPop: null, prompts: [], pick: 0, slot: 'auto', busy: false, lastSave: 0, hsResult: null, fps: 0, device: 'keys', goals: false,
   go: (screen, back) => { audio.play(screen === 'playing' || screen === 'menu' ? 'uiBack' : 'ui'); set({ screen, back: back ?? get().back }); },
   set: (p) => set(p),
   setSettings: (p) => { const settings = { ...get().settings, ...p }; set({ settings }); try { localStorage.setItem('cat-life.settings', JSON.stringify(settings)); } catch { /* private mode: settings last until the tab closes */ } audio.setVolumes(settings); },

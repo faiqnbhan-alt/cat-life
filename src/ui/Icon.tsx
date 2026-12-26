@@ -27,6 +27,7 @@ const P: Record<string, ReactNode> = {
   jump: <path d="M12 3l8 9h-5v4H9v-4H4zM6 18h12v3H6z" />,
   run: <path d="M4 5l7 7-7 7V14H1v-4h3zM13 5l7 7-7 7z" />,
   meow: <><path d="M3 9.4C3 5.6 7 3 12 3s9 2.6 9 6.4-4 6.4-9 6.4c-.8 0-1.6 0-2.4-.2L5 20l.4-5.6C3.9 13.200 3 11.4 3 9.400z" /></>,
+  camera: <><path d="M8.500 4h7l1.600 2.600H21a1 1 0 0 1 1 1V19a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7.600a1 1 0 0 1 1-1h3.900z" /><circle cx="12" cy="13" r="4" className="cut" /></>,
   box: <path d="M3 9l3-5h5v5zM13 4h5l3 5h-8zM3 11h18v10H3z" />,
   swap: <path d="M7 4l-5 4.600L7 13V10h9V7H7zM17 11v3H8v3h9v3l5-4.600z" />,
   scroll: <path d="M5 3h12a2 2 0 0 1 2 2v14a2 2 0 0 0 2 2H8a3 3 0 0 1-3-3zM8.500 7.500v2h7v-2zM8.500 12v2h7v-2z" fillRule="evenodd" />,

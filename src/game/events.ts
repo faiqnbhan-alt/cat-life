@@ -48,6 +48,8 @@ export interface GameEvents {
   missionDone: { id: string; title: string };
   notice: { text: string; icon?: string };
   activity: { kind: string; player: boolean };
+  /** Everything recognised in a picture the player took. */
+  photo: { subjects: string[] };
   storyStart: { id: string; who: HumanId };
   storyStep: { id: string; step: number };
   storyDone: { id: string; who: HumanId };

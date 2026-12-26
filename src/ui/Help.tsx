@@ -2,14 +2,19 @@ import { useGame, world } from '../game/store';
 import { lockPointer } from '../game/input';
 import { Tutorial } from '../game/tutorial';
 import { t } from '../i18n';
+import { KEYS } from '../config/keys';
+import { padName } from '../game/gamepad';
 import { Icon } from './Icon';
 import { Sheet } from './Sheet';
 import { NEED_ICON } from './Hud';
 import { NEEDS } from '../config/balance';
 import { NEED_IDS } from '../game/types';
 
-export const KEYS: [string, string][] = [['W A S D', 'Move'], ['Mouse', 'Look around'], ['Space', 'Jump'], ['Shift', 'Run'], ['E', 'Interact'], ['Q', 'Next choice'], ['C', 'Hide or crouch'], ['R', 'Camera behind the cat'], ['F', 'Meow'], ['V', 'Show the way'], ['M', 'Show all missions'], ['Tab', 'Switch cats'], ['Z', 'Nap right here'], ['G', 'Groom'], ['T', 'Go right here'], ['H', 'Hide and seek'], ['L', 'Laser dot'], ['Wheel', 'Zoom'], ['Esc', 'Pause']];
-export const KeyList = () => <dl className="keys">{KEYS.map(([k, v]) => <div key={k}><dt><kbd>{t(k)}</kbd></dt><dd>{t(v)}</dd></div>)}</dl>;
+/** Keys, or controller buttons while a controller is in use. */
+export function KeyList() {
+  const d = useGame((s) => s.device), pad = d !== 'keys';
+  return <><dl className="keys">{KEYS.filter((k) => !pad || padName(k.id, d)).map((k) => <div key={k.id}><dt><kbd>{t(pad ? padName(k.id, d) as string : k.key)}</kbd></dt><dd>{t(k.text)}</dd></div>)}</dl>{!pad && <p className="fine">{t('You can also plug in a controller. Press any button and this list changes to match.')}</p>}</>;
+}
 
 const TIPS: [string, string, string][] = [
   ['heart', 'Look after your cat', 'Seven bars show how your cat feels. Eat, drink, nap, groom, play and use the litter box to keep them up.'],

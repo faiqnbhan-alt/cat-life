@@ -2,6 +2,7 @@ import { CHAOS, EXP, EXP_FATIGUE, MAX_LEVEL, expForLevel } from '../config/balan
 import { ACHIEVEMENTS } from '../achievements/achievements';
 import { checkMissions } from '../missions/missions';
 import { keepMemory } from '../missions/stories';
+import { keepPhoto } from '../game/photo';
 import { ITEMS, ITEM_BY_ID } from '../inventory/items';
 import { TOY_TYPES } from '../config/props';
 import { CARE, thriving } from '../game/care';
@@ -76,6 +77,7 @@ export function wireProgress(w: World): void {
   });
   bus.on('hid', (e) => { if (!mine(e)) return; const p = w.progress; bump(p, 'hide'); act('hide'); const fresh = collect(p, 'hideSpots', e.spot); collect(p, 'weekSpots', e.spot); if (e.type === 'box') collect(p, 'boxes', e.spot); gain(fresh ? EXP.hide : 5, fresh ? 'New hiding place' : 'Hidden', fresh ? undefined : 'hide'); check(); });
   bus.on('skill', (e) => { if (!mine(e)) return; if (collect(w.progress, 'skills', e.id)) { gain(EXP.skill, 'Special skill'); bus.emit('sound', { name: 'collect' }); } act('skill'); check(); });
+  bus.on('photo', (e) => { bump(w.progress, 'photos'); const n = keepPhoto(w, e.subjects); if (n) gain(EXP.photo * n, 'Good picture'); check(); });
   bus.on('storyStep', () => gain(EXP.storyStep, 'Story'));
   bus.on('storyDone', (e) => { keepMemory(w, e.id); gain(EXP.story, 'Story finished'); bus.emit('sound', { name: 'mission' }); check(); });
   bus.on('hideWon', (e) => { bump(w.progress, 'hideWins'); act('hideWin'); gain(EXP.hideWin + Math.min(4, e.close ?? 0) * EXP.closeCall, 'Won hide and seek'); check(); });

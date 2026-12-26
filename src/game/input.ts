@@ -11,6 +11,8 @@ import { guideTo } from './guide';
 import { leadStory, storyLead } from '../missions/stories';
 import { NEEDS } from '../config/balance';
 import type { NeedId } from './types';
+import { clamp } from './world';
+import type { Camera } from 'three';
 import { t } from '../i18n';
 
 /** Keyboard, mouse and touch all end up here. */
@@ -18,10 +20,14 @@ export const cam = {
   yaw: 2.6, pitch: 0.32, dist: 1.95, free: null as number[] | null,
   /** Seconds since the player last turned the camera. */ idle: 9,
   /** Seconds left of swinging round behind the cat. */ centre: 0,
+  /** Photo mode: sideways and up from the cat, how wide the lens is, and whether the cat looks at it. */
+  lens: null as Camera | null, pan: { x: 0, y: 0 }, before: null as { yaw: number; pitch: number; dist: number } | null, fov: 50, eyes: true,
   /** Where the character screens show the cat, whatever it was doing. */ stage: null as { x: number; z: number; yaw: number } | null,
 };
 const steer = new Steer();
 export const stick = { x: 0, y: 0, run: false, hold: false };
+/** The same, from a controller. */
+export const padStick = { x: 0, y: 0, run: false, hold: false };
 const keys = new Set<string>();
 let canvas: HTMLElement | null = null;
 let dragging = false;
@@ -54,15 +60,19 @@ export const actions = {
   switchCat(): void { changeCat(); cam.centre = 0.9; },
   centre(): void { cam.centre = 0.9; },
   pause(): void { useGame.getState().go('paused', 'playing'); },
+  /** Everything stops, and the camera is free to move round the cat. */
+  photo(): void { if (hsActive(world) || world.tutorial) { toast({ kind: 'notice', title: t('No photos right now'), icon: 'camera' }, 2.5); return; } releaseAll(); cam.pan.x = cam.pan.y = 0; cam.fov = 50; cam.before = { yaw: cam.yaw, pitch: cam.pitch, dist: cam.dist }; cam.dist = Math.min(cam.dist, 1.5); useGame.getState().go('photo', 'playing'); },
+  endPhoto(): void { const b = cam.before; if (b) { cam.yaw = b.yaw; cam.pitch = b.pitch; cam.dist = b.dist; cam.before = null; } world.cat.look = null; keys.clear(); useGame.getState().go('playing'); lockPointer(); },
 };
-const KEYMAP: Record<string, () => void> = { Space: actions.jump, KeyE: actions.interact, KeyQ: actions.cycle, KeyF: actions.meow, KeyC: actions.hide, Tab: actions.switchCat, KeyZ: actions.nap, KeyG: actions.groom, KeyT: actions.naughty, KeyL: actions.laser, KeyH: actions.seek, KeyR: actions.centre, KeyV: actions.need, KeyM: actions.goals, KeyN: () => world.tutorial?.skip() };
+const KEYMAP: Record<string, () => void> = { Space: actions.jump, KeyE: actions.interact, KeyQ: actions.cycle, KeyF: actions.meow, KeyC: actions.hide, Tab: actions.switchCat, KeyZ: actions.nap, KeyG: actions.groom, KeyT: actions.naughty, KeyL: actions.laser, KeyH: actions.seek, KeyR: actions.centre, KeyV: actions.need, KeyM: actions.goals, KeyO: actions.photo, KeyN: () => world.tutorial?.skip() };
 
 export function releaseAll(): void { keys.clear(); stick.x = stick.y = 0; stick.run = stick.hold = false; world.input.hold = false; world.input.x = world.input.z = 0; world.input.run = false; world.input.jump = false; dragging = false; }
 export function lockPointer(): void { if (!canvas || isTouch()) return; try { const r = canvas.requestPointerLock() as unknown as Promise<void> | undefined; r?.catch?.(() => undefined); } catch { /* the drag fallback still works */ } }
 export function attachInput(el: HTMLElement): () => void {
   canvas = el; let wasLocked = false;
   const down = (e: KeyboardEvent): void => {
-    audio.start();
+    audio.start(); if (e.isTrusted && useGame.getState().device !== 'keys') useGame.setState({ device: 'keys' });
+    if (useGame.getState().screen === 'photo') { if (e.code === 'Escape' || e.code === 'KeyO') { e.preventDefault(); actions.endPhoto(); return; } if (/^(Key[WASDQE]|Arrow)/.test(e.code)) { e.preventDefault(); keys.add(e.code); } return; }
     if (!playing()) { if (e.code === 'Escape') { const s = useGame.getState(); if (s.screen === 'paused') { s.go('playing'); } else if (!['menu', 'loading', 'playing'].includes(s.screen)) s.go(s.back); } return; }
     if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow')) e.preventDefault();
     if (e.code === 'Escape' || e.code === 'KeyP') { e.preventDefault(); actions.pause(); return; }
@@ -81,9 +91,14 @@ export function attachInput(el: HTMLElement): () => void {
   const free = useGame.subscribe((s) => { if (document.pointerLockElement === el && (s.screen !== 'playing' || s.hsResult)) document.exitPointerLock(); });
   return () => { free(); removeEventListener('keydown', down); removeEventListener('keyup', up); removeEventListener('pointermove', move); el.removeEventListener('pointerdown', press); removeEventListener('pointerup', lift); removeEventListener('wheel', wheel); removeEventListener('blur', blur); document.removeEventListener('pointerlockchange', lock); document.removeEventListener('visibilitychange', vis); };
 }
+/** Photo mode moves the picture, not the cat. */
+export function photoMove(dt: number): void {
+  const on = (...k: string[]): number => (k.some((q) => keys.has(q)) ? 1 : 0), x = on('KeyD', 'ArrowRight') - on('KeyA', 'ArrowLeft') + padStick.x, y = on('KeyW', 'ArrowUp') - on('KeyS', 'ArrowDown') + padStick.y, z = on('KeyE') - on('KeyQ');
+  cam.pan.x = clamp(cam.pan.x + x * dt * 0.9, -1.1, 1.1); cam.pan.y = clamp(cam.pan.y + y * dt * 0.7, -0.22, 1); cam.fov = clamp(cam.fov - z * dt * 26, 22, 75);
+}
 /** Turns held keys and the joystick into a direction relative to the camera. */
 export function readMovement(): void {
-  let x = stick.x, y = stick.y; if (keys.has('KeyD') || keys.has('ArrowRight')) x += 1; if (keys.has('KeyA') || keys.has('ArrowLeft')) x -= 1; if (keys.has('KeyW') || keys.has('ArrowUp')) y += 1; if (keys.has('KeyS') || keys.has('ArrowDown')) y -= 1;
-  world.input.hold = sneaky() && (keys.has('Space') || stick.hold);
-  const analog = stick.x !== 0 || stick.y !== 0, m = steer.move(x, y, cam.yaw, analog ? '' : `${x},${y}`); world.input.x = m.x; world.input.z = m.z; world.input.run = keys.has('ShiftLeft') || keys.has('ShiftRight') || stick.run;
+  let x = stick.x + padStick.x, y = stick.y + padStick.y; if (keys.has('KeyD') || keys.has('ArrowRight')) x += 1; if (keys.has('KeyA') || keys.has('ArrowLeft')) x -= 1; if (keys.has('KeyW') || keys.has('ArrowUp')) y += 1; if (keys.has('KeyS') || keys.has('ArrowDown')) y -= 1;
+  world.input.hold = sneaky() && (keys.has('Space') || stick.hold || padStick.hold);
+  const analog = stick.x !== 0 || stick.y !== 0 || padStick.x !== 0 || padStick.y !== 0, m = steer.move(x, y, cam.yaw, analog ? '' : `${x},${y}`); world.input.x = m.x; world.input.z = m.z; world.input.run = keys.has('ShiftLeft') || keys.has('ShiftRight') || stick.run || padStick.run;
 }

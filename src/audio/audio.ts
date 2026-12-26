@@ -56,6 +56,7 @@ export class AudioEngine {
       case 'shatter': for (let i = 0; i < 11; i++) this.tone(o, 1700 + Math.random() * 4200, 0.09 + Math.random() * 0.3, 0.14, 'sine', 1500 + Math.random() * 3500, Math.random() * 0.16); this.noise(o, 0.24, 0.75, 4800, 0.6, 'highpass'); break;
       case 'swish': this.noise(o, 0.34, 0.3, 700 * r, 0.8, 'bandpass', 1900); break; case 'clunk': this.tone(o, 190 * r, 0.12, 0.5, 'triangle', 110); this.noise(o, 0.05, 0.3, 800); break; case 'click': this.noise(o, 0.02, 0.5, 2600, 2); break; case 'rustle': for (let i = 0; i < 4; i++) this.noise(o, 0.09, 0.22, 2600 + Math.random() * 1600, 0.8, 'bandpass', 1900, i * 0.1); break;
       case 'pour': for (let i = 0; i < 15; i++) this.noise(o, 0.035, 0.32, 1500 + Math.random() * 2200, 3, 'bandpass', 1500, i * 0.05); break; case 'tap': this.noise(o, 1.5, 0.22, 2300, 0.5, 'bandpass', 1700); break; case 'sizzle': this.noise(o, 0.7, 0.12, 5200, 0.6, 'highpass'); break;
+      case 'shutter': this.tone(o, 1900, 0.03, 0.12, 'square', 700); this.tone(o, 900, 0.05, 0.12, 'square', 260, 0.09); break;
       case 'jingle': for (let i = 0; i < 9; i++) this.tone(o, [3100, 3700, 4200, 2800][i % 4] * r, 0.12, 0.13 * (1 - i * 0.09), 'triangle', 3000, i * 0.055 + Math.random() * 0.02); break;
       case 'purr': this.purrNow(o); break;
       case 'sparkle': [1568, 2093, 2637].forEach((f, i) => this.tone(o, f, 0.3, 0.13, 'sine', f, i * 0.07)); break; case 'collect': [784, 1175, 1568, 2349].forEach((f, i) => this.tone(o, f, 0.3, 0.2, 'triangle', f, i * 0.065)); break;

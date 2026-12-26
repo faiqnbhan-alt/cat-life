@@ -17,6 +17,7 @@ import { Portrait } from './Portrait';
 import { coatOf } from './Hud';
 import { Sheet } from './Sheet';
 import { WearIcon } from './WearIcon';
+import { SUBJECTS } from '../game/photo';
 import { STORIES, memoryOf, storyPerson } from '../missions/stories';
 import { ALL_SKILLS, GAPS, HEAVY, HIGH, SKILLS } from '../config/skills';
 
@@ -37,6 +38,7 @@ export function Collection() {
     {grid('Rooms', rooms.size, ROOMS.length, <ul className="chips">{ROOMS.map((r) => <li key={r.id} className={rooms.has(r.id) ? 'got' : ''}><Icon name={rooms.has(r.id) ? 'check' : 'dot'} size={14} />{r.name}</li>)}</ul>)}
     {grid('Hiding places', spots.filter((s) => hid.has(s.id)).length, spots.length, <ul className="places">{ROOMS.map((r) => { const here = spots.filter((s) => s.room === r.id), n = here.filter((s) => hid.has(s.id)).length; return here.length > 0 && <li key={r.id} className={n === here.length ? 'got' : ''}><b>{r.name}</b><span className="dots" role="img" aria-label={`${n} of ${here.length}`}>{here.map((s) => <i key={s.id} className={hid.has(s.id) ? 'did' : ''} title={hid.has(s.id) ? s.label : undefined} />)}</span><em>{n} of {here.length}</em><small>{here.filter((s) => hid.has(s.id)).map((s) => s.label).join(', ')}</small></li>; })}</ul>)}
     {grid('Family stories', (p.sets.stories ?? []).length, STORIES.length, <ul className="album">{STORIES.map((s) => { const got = (p.sets.stories ?? []).includes(s.id); return <li key={s.id} className={got ? 'got' : ''}><Icon name={got ? 'heart' : 'lock'} size={18} /><div><b>{got ? s.title : 'Not yet'}</b><span>{got ? memoryOf(s, CATS[p.memories?.[s.id] ?? 'bella'].name) : `A story with ${storyPerson(s)}`}</span></div></li>; })}</ul>)}
+    {grid('Photos', (p.sets.photos ?? []).length, SUBJECTS.length, <ul className="chips">{SUBJECTS.map((s) => { const got = (p.sets.photos ?? []).includes(s.id); return <li key={s.id} className={got ? 'got' : ''}><Icon name="camera" size={16} />{s.text}</li>; })}</ul>)}
     {grid('Special skills', (p.sets.skills ?? []).length, ALL_SKILLS.length, <ul className="places">{([['bella', GAPS.map((g) => [g.id, g.name])], ['tom', HEAVY.map((h) => [h.id, PROPS[h.type].name])], ['simba', HIGH.map((h) => [h.id, h.name])]] as [CatId, string[][]][]).map(([c, list]) => { const got = list.filter(([k]) => (p.sets.skills ?? []).includes(k)); return <li key={c} className={got.length === list.length ? 'got' : ''}><b>{CATS[c].name}</b><span className="dots" role="img" aria-label={`${got.length} of ${list.length}`}>{list.map(([k]) => <i key={k} className={got.some((g) => g[0] === k) ? 'did' : ''} />)}</span><em>{got.length} of {list.length}</em><small>{SKILLS[c].text}{got.length > 0 && `. ${got.map((g) => g[1]).join(', ')}`}</small></li>; })}</ul>)}
     {grid('Rare animations', rare.length, 3, <ul className="chips">{['Belly-up snooze', 'Tail chase', 'Tiny sneeze'].map((r) => <li key={r} className={rare.includes(r) ? 'got' : ''}><Icon name="star" size={16} />{rare.includes(r) ? r : 'Keep watching the cats'}</li>)}</ul>)}
   </Sheet>;

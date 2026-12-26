@@ -1,3 +1,4 @@
+import { SUBJECTS } from '../../src/game/photo';
 import { STORIES } from '../../src/missions/stories';
 import { STORY_COUNT } from '../../src/achievements/achievements';
 import { ALL_SKILLS } from '../../src/config/skills';
@@ -23,7 +24,7 @@ describe('progression', () => {
     rep(10, (i) => { b.emit('slept', { cat, player, spot: `s${i}`, room: 'living', unusual: false }); b.emit('hideWon', { cat, seeker: 'fahim' }); b.emit('messCleaned', { by: 'player', type: 'poop', id: 1, madeByPlayer: false, playerHelped: true }); b.emit('hid', { cat, player, spot: `box${i}`, type: 'box' }); });
     w.minutes = 23 * 60; ROOMS.forEach((r) => b.emit('roomEntered', { cat, room: r.id, player })); rep(20, () => { b.emit('messMade', { cat, player, type: 'poop', id: 1, room: 'living', pos: P }); b.emit('messCleaned', { by: 'juwan', type: 'poop', id: 1, madeByPlayer: true, playerHelped: false }); });
     HUMAN_IDS.forEach((human) => { b.emit('petted', { cat, human, player }); b.emit('interactedHuman', { cat, human, player, kind: 'rub' }); }); BASE_TOYS.forEach((toy) => b.emit('played', { cat, player, toy })); rep(5, () => b.emit('played', { cat, player, toy: 'butterfly' })); rep(15, () => b.emit('catSocial', { cat, other: 'tom', player, kind: 'play' }));
-    COLLECTIBLES.forEach((c) => b.emit('collectible', { id: c.id, cat })); rep(8, (i) => b.emit('funnyEvent', { id: `e${i}`, title: '', text: '' })); ['a', 'b', 'c'].forEach((anim) => b.emit('rareAnim', { cat, anim }));  ALL_SKILLS.forEach((id) => b.emit('skill', { cat, player, id })); expect(STORIES).toHaveLength(STORY_COUNT); STORIES.forEach((s) => b.emit('storyDone', { id: s.id, who: s.who }));
+    COLLECTIBLES.forEach((c) => b.emit('collectible', { id: c.id, cat })); rep(8, (i) => b.emit('funnyEvent', { id: `e${i}`, title: '', text: '' })); ['a', 'b', 'c'].forEach((anim) => b.emit('rareAnim', { cat, anim }));  ALL_SKILLS.forEach((id) => b.emit('skill', { cat, player, id })); expect(STORIES).toHaveLength(STORY_COUNT); STORIES.forEach((s) => b.emit('storyDone', { id: s.id, who: s.who })); b.emit('photo', { subjects: SUBJECTS.map((s) => s.id) });
     const missing = ACHIEVEMENTS.filter((a) => !w.progress.achievements[a.id]?.done).map((a) => a.id); expect(missing).toEqual([]);
     for (const a of ACHIEVEMENTS) { expect(a.exp).toBeGreaterThan(0); expect(w.progress.unlocked, a.id).toContain(a.reward); }
   });
